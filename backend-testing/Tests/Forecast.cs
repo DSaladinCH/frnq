@@ -156,6 +156,55 @@ public class Forecast : TestBase
 	}
 
 	[Fact]
+	public async Task GetForecastCombinesExchangesWithDifferentOpeningTimes()
+	{
+		UserModel user = NewUser("OpeningTimes");
+		QuoteModel swiss = NewQuote("SWI");
+		QuoteModel american = NewQuote("USA");
+		DbContext.Users.Add(user);
+		DbContext.Quotes.AddRange(swiss, american);
+		await DbContext.SaveChangesAsync();
+
+		DateTime baseDate = DateTime.UtcNow.Date;
+		SeedFlatPrices(DbContext, swiss, days: 30, price: 100m, endDateExclusive: baseDate.AddHours(8));
+		SeedFlatPrices(DbContext, american, days: 30, price: 50m, endDateExclusive: baseDate.AddHours(14.5));
+		DbContext.Investments.Add(Buy(user, swiss, baseDate.AddDays(-30), 10m, 100m));
+		DbContext.Investments.Add(Buy(user, american, baseDate.AddDays(-30), 10m, 50m));
+		await DbContext.SaveChangesAsync();
+
+		using AuthenticationScope<UserModel> authScope = Authenticate(user);
+
+		ApiResponse<List<ForecastDayDto>> response = await ApiInterface.Forecast.GetForecast();
+
+		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+		Assert.Equal(1500, response.Value![^1].Portfolio.Median, 2);
+	}
+
+	[Fact]
+	public async Task GetForecastUsesSharesAfterSplit()
+	{
+		UserModel user = NewUser("ForecastSplit");
+		QuoteModel quote = NewQuote("SPLT");
+		DbContext.Users.Add(user);
+		DbContext.Quotes.Add(quote);
+		await DbContext.SaveChangesAsync();
+
+		DateTime baseDate = DateTime.UtcNow.Date;
+		SeedFlatPrices(DbContext, quote, days: 30, price: 100m, endDateExclusive: baseDate);
+		await DbContext.SaveChangesAsync();
+		DbContext.QuotePrices.Single(p => p.QuoteId == quote.Id && p.Date == baseDate.AddDays(-5)).SplitRatio = 10;
+		DbContext.Investments.Add(Buy(user, quote, baseDate.AddDays(-20), 5m, 1000m));
+		await DbContext.SaveChangesAsync();
+
+		using AuthenticationScope<UserModel> authScope = Authenticate(user);
+
+		ApiResponse<List<ForecastDayDto>> response = await ApiInterface.Forecast.GetForecast();
+
+		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+		Assert.Equal(5000, response.Value![^1].Portfolio.Median, 2);
+	}
+
+	[Fact]
 	public async Task GetForecastInsufficientReturnHistory()
 	{
 		UserModel user = NewUser("ShortHistory");

@@ -111,13 +111,17 @@ export class DataStore {
 		}
 	}
 
-	private async fetchAllData(includeContributions: boolean = false, years: number = 1) {
+	private async fetchAllData() {
 		const [positionsData, investmentsData, feesData, groupsData, forecastData] = await Promise.all([
 			getPositionSnapshots(null, null),
 			getInvestments(0, 25), // Get all investments for initial load
 			getFees(0, 25), // Get all fees for initial load
 			getQuoteGroups(),
-			getForecast(includeContributions, years)
+			// The portfolio must still load if there is not enough data for a forecast
+			getForecast(this.getSavedForecastType(), this.getSavedForecastDuration()).catch((e) => {
+				console.error('Error loading forecast:', e);
+				return [];
+			})
 		]);
 
 		this._snapshots = positionsData.snapshots;
@@ -188,9 +192,7 @@ export class DataStore {
 		this.notify();
 
 		try {
-			const includeContributions = this.getSavedForecastType();
-			const forecastDuration = this.getSavedForecastDuration();
-			await this.fetchAllData(includeContributions, forecastDuration);
+			await this.fetchAllData();
 			this._initialized = true;
 		} catch (e) {
 			this._error = (e as Error).message;

@@ -120,7 +120,7 @@
 						tension: 0.3
 					},
 					{
-						label: 'Median',
+						label: 'Expected',
 						data: dates.map((date, i) => ({ x: date, y: medians[i] })),
 						borderColor: '#c14bac',
 						backgroundColor: 'transparent',
@@ -178,7 +178,7 @@
 									// Use the correct data based on filter mode
 									const dataPoint = chartData[context.dataIndex];
 									return [
-										`Median: ${formatCurrency(dataPoint.median, 'CHF', preferences.numberFormat, { maximumFractionDigits: 2 })}`,
+										`Expected: ${formatCurrency(dataPoint.median, 'CHF', preferences.numberFormat, { maximumFractionDigits: 2 })}`,
 										`Range: ${formatCurrency(dataPoint.lower, 'CHF', preferences.numberFormat, { maximumFractionDigits: 2 })} - ${formatCurrency(dataPoint.upper, 'CHF', preferences.numberFormat, { maximumFractionDigits: 2 })}`
 									];
 								}

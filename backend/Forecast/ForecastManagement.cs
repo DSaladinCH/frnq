@@ -151,8 +151,9 @@ public class ForecastManagement(DatabaseContext databaseContext, AuthManagement 
 			.Select(p => new { p.QuoteId, p.Date, p.AdjustedClose })
 			.ToListAsync(cancellationToken);
 
+		// Compare days, not times: exchanges open at different times, and daylight saving time moves them as well
 		DateTime[] dateOrder = priceRows
-			.GroupBy(r => r.Date)
+			.GroupBy(r => r.Date.Date)
 			.Where(g => g.Select(x => x.QuoteId).Distinct().Count() == quoteCount)
 			.Select(g => g.Key)
 			.OrderBy(d => d)
@@ -191,7 +192,7 @@ public class ForecastManagement(DatabaseContext databaseContext, AuthManagement 
 
 		foreach (var row in priceRows)
 		{
-			if (!dateIndex.TryGetValue(row.Date, out int r))
+			if (!dateIndex.TryGetValue(row.Date.Date, out int r))
 				continue;
 
 			priceMatrix[r][quoteIndex[row.QuoteId]] = (double)row.AdjustedClose;
