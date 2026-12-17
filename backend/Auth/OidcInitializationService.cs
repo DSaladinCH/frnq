@@ -1,8 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Processing;
-using SixLabors.ImageSharp.Formats.Png;
 
 namespace DSaladin.Frnq.Api.Auth;
 
@@ -12,6 +9,11 @@ namespace DSaladin.Frnq.Api.Auth;
 /// </summary>
 public class OidcInitializationService : IHostedService, IDisposable
 {
+    /// <summary>
+    /// Larger favicons are skipped, the base64 data URL has to fit into the 50000 characters of <see cref="OidcProvider.FaviconUrl"/>
+    /// </summary>
+    private const int MaxFaviconBytes = 36 * 1024;
+
     private readonly IServiceProvider _serviceProvider;
     private readonly IConfiguration _configuration;
     private readonly ILogger<OidcInitializationService> _logger;
@@ -103,7 +105,7 @@ public class OidcInitializationService : IHostedService, IDisposable
                 string? faviconData = null;
                 if (!string.IsNullOrEmpty(issuerUrl))
                 {
-                    faviconData = await FetchAndResizeFaviconAsync(issuerUrl, cancellationToken);
+                    faviconData = await FetchFaviconAsync(issuerUrl, cancellationToken);
                 }
 
 				// Check if provider already exists
@@ -168,7 +170,7 @@ public class OidcInitializationService : IHostedService, IDisposable
         }
     }
 
-    private async Task<string?> FetchAndResizeFaviconAsync(string issuerUrl, CancellationToken cancellationToken)
+    private async Task<string?> FetchFaviconAsync(string issuerUrl, CancellationToken cancellationToken)
     {
         try
         {
@@ -178,10 +180,9 @@ public class OidcInitializationService : IHostedService, IDisposable
             
             HttpClient httpClient = _httpClientFactory.CreateClient("oidc");
             httpClient.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
+            // Responses above the limit throw and are handled like any other failed location
+            httpClient.MaxResponseContentBufferSize = MaxFaviconBytes;
             
-            byte[]? imageBytes = null;
-            string? successUrl = null;
-
 			// Try multiple common favicon locations in order of preference
 			string[] faviconUrls = new[]
             {
@@ -200,23 +201,14 @@ public class OidcInitializationService : IHostedService, IDisposable
                     if (response.IsSuccessStatusCode)
                     {
 						byte[] bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
-                        // Verify it's a valid image by trying to load it
-                        if (bytes.Length > 0)
+                        string? mimeType = DetectImageMimeType(bytes);
+                        if (mimeType != null)
                         {
-                            try
-                            {
-                                using Image testImage = Image.Load(bytes);
-                                imageBytes = bytes;
-                                successUrl = faviconUrl;
-                                _logger.LogDebug("Successfully fetched favicon from {FaviconUrl}", faviconUrl);
-                                break;
-                            }
-                            catch
-                            {
-                                // Not a valid image, try next URL
-                                _logger.LogDebug("Invalid image format at {FaviconUrl}", faviconUrl);
-                            }
+                            _logger.LogInformation("Successfully fetched favicon for {IssuerUrl} from {FaviconUrl}", issuerUrl, faviconUrl);
+                            return $"data:{mimeType};base64,{Convert.ToBase64String(bytes)}";
                         }
+
+                        _logger.LogDebug("Invalid image format at {FaviconUrl}", faviconUrl);
                     }
                 }
                 catch (Exception ex)
@@ -225,39 +217,37 @@ public class OidcInitializationService : IHostedService, IDisposable
                 }
             }
             
-            if (imageBytes == null || imageBytes.Length == 0)
-            {
-                _logger.LogWarning("Could not fetch favicon for {IssuerUrl} from any standard location", issuerUrl);
-                return null;
-            }
-            
-            // Load and resize the image
-            using Image image = Image.Load(imageBytes);
-
-			// Resize to max 100x100 while maintaining aspect ratio
-			int targetSize = 100;
-            if (image.Width > targetSize || image.Height > targetSize)
-            {
-                image.Mutate(x => x.Resize(new ResizeOptions
-                {
-                    Size = new Size(targetSize, targetSize),
-                    Mode = ResizeMode.Max
-                }));
-            }
-            
-            // Convert to PNG and base64
-            using MemoryStream ms = new MemoryStream();
-            await image.SaveAsPngAsync(ms, cancellationToken);
-			string base64 = Convert.ToBase64String(ms.ToArray());
-            
-            _logger.LogInformation("Successfully fetched and resized favicon for {IssuerUrl} from {SuccessUrl}", issuerUrl, successUrl);
-            return $"data:image/png;base64,{base64}";
+            _logger.LogWarning("Could not fetch favicon for {IssuerUrl} from any standard location", issuerUrl);
+            return null;
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Error fetching favicon for {IssuerUrl}", issuerUrl);
             return null;
         }
+    }
+
+    /// <summary>
+    /// Detects the image type by file signature, since servers may return an HTML page instead of a missing favicon
+    /// </summary>
+    private static string? DetectImageMimeType(ReadOnlySpan<byte> bytes)
+    {
+        if (bytes.StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]))
+        {
+            return "image/png";
+        }
+
+        if (bytes.StartsWith((ReadOnlySpan<byte>)[0xFF, 0xD8, 0xFF]))
+        {
+            return "image/jpeg";
+        }
+
+        if (bytes.StartsWith((ReadOnlySpan<byte>)[0x00, 0x00, 0x01, 0x00]))
+        {
+            return "image/x-icon";
+        }
+
+        return null;
     }
 
     private async Task CleanupExpiredStatesAsync(CancellationToken cancellationToken)

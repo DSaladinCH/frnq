@@ -79,7 +79,7 @@ public class OidcProvider
     public int DisplayOrder { get; set; }
 
     /// <summary>
-    /// Base64-encoded favicon image (max 100x100px)
+    /// Favicon image as a base64 data URL (max 36 KB before encoding)
     /// </summary>
     [MaxLength(50000)]
     public string? FaviconUrl { get; set; }
