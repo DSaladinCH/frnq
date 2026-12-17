@@ -1,11 +1,11 @@
 <script lang="ts">
 	import '../app.css';
 	import { onMount } from 'svelte';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { dataStore } from '$lib/stores/dataStore';
-	import { isLoggedIn, ensureFreshToken } from '$lib/services/authService';
-	import NotificationContainer from '$lib/components/NotificationContainer.svelte';
+	import { dataStore } from '#lib/stores/dataStore.ts';
+	import { isLoggedIn, ensureFreshToken } from '#lib/services/authService.ts';
+	import NotificationContainer from '#lib/components/NotificationContainer.svelte';
 	import type { Snippet } from 'svelte';
 
 	let { children }: { children: Snippet } = $props();
@@ -109,7 +109,7 @@
 	let isKeyActive = (key: string) => currentPath.startsWith(key);
 
 	// Get current path for active state
-	let currentPath = $derived($page.url.pathname);
+	let currentPath = $derived(page.url.pathname);
 </script>
 
 <!-- Mobile Header with Hamburger Menu -->

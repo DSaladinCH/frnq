@@ -1,12 +1,12 @@
 <script lang="ts">
-	import PageHead from '$lib/components/PageHead.svelte';
-	import PageTitle from '$lib/components/PageTitle.svelte';
-	import ImportWizard from '$lib/components/ImportWizard.svelte';
-	import { addInvestmentsBulk, InvestmentType } from '$lib/services/investmentService';
-	import { normalizeImportedTransaction } from '$lib/utils/transactionMath';
-	import type { InvestmentModel } from '$lib/services/investmentService';
+	import PageHead from '#lib/components/PageHead.svelte';
+	import PageTitle from '#lib/components/PageTitle.svelte';
+	import ImportWizard from '#lib/components/ImportWizard.svelte';
+	import { addInvestmentsBulk, InvestmentType } from '#lib/services/investmentService.ts';
+	import { normalizeImportedTransaction } from '#lib/utils/transactionMath.ts';
+	import type { InvestmentModel } from '#lib/services/investmentService.ts';
 	import { onMount } from 'svelte';
-	import Button from '$lib/components/Button.svelte';
+	import Button from '#lib/components/Button.svelte';
 
 	interface ProcessedInvestment {
 		symbol: string;

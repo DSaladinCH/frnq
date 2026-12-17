@@ -12,7 +12,7 @@
  * - Server: Must have API_BASE_URL environment variable
  */
 
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 
 /**
  * Get the API base URL.
@@ -38,7 +38,7 @@ export function getApiBaseUrl(): string {
         throw new Error(
             'CONFIGURATION ERROR: window.__APP_CONFIG__.apiBaseUrl is not defined. ' +
                 'This should be set by /config.js loaded at app startup. ' +
-                'Create static/config.js from config.template.js for local development.'
+                'Set API_BASE_URL in your .env file for local development.'
         );
     } else {
         // Server-side: read from runtime environment (REQUIRED)

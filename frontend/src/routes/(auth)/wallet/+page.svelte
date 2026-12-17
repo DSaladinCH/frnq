@@ -1,17 +1,17 @@
 <script lang="ts">
-	import Button from '$lib/components/Button.svelte';
-	import Input from '$lib/components/Input.svelte';
-	import Modal from '$lib/components/Modal.svelte';
-	import PageHead from '$lib/components/PageHead.svelte';
-	import PageTitle from '$lib/components/PageTitle.svelte';
-	import QuoteCard from '$lib/components/QuoteCard.svelte';
-	import type { QuoteModel } from '$lib/Models/QuoteModel';
-	import type { PositionSnapshot } from '$lib/services/positionService';
-	import { aggregateByDay, calculatePeriod } from '$lib/utils/portfolioMath';
-	import { dataStore } from '$lib/stores/dataStore';
-	import { ColorStyle } from '$lib/types/ColorStyle';
-	import { ContentWidth } from '$lib/types/ContentSize';
-	import { TextSize } from '$lib/types/TextSize';
+	import Button from '#lib/components/Button.svelte';
+	import Input from '#lib/components/Input.svelte';
+	import Modal from '#lib/components/Modal.svelte';
+	import PageHead from '#lib/components/PageHead.svelte';
+	import PageTitle from '#lib/components/PageTitle.svelte';
+	import QuoteCard from '#lib/components/QuoteCard.svelte';
+	import type { QuoteModel } from '#lib/Models/QuoteModel.ts';
+	import type { PositionSnapshot } from '#lib/services/positionService.ts';
+	import { aggregateByDay, calculatePeriod } from '#lib/utils/portfolioMath.ts';
+	import { dataStore } from '#lib/stores/dataStore.ts';
+	import { ColorStyle } from '#lib/types/ColorStyle.ts';
+	import { ContentWidth } from '#lib/types/ContentSize.ts';
+	import { TextSize } from '#lib/types/TextSize.ts';
 
 	// Use $state for reactive tracking and explicit subscription for reliable updates
 	let quotes = $state(dataStore.quotes);

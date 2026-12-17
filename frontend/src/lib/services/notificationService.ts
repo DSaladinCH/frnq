@@ -5,7 +5,7 @@
  * 
  * @example
  * ```ts
- * import { notify } from '$lib/services/notificationService';
+ * import { notify } from '#lib/services/notificationService.ts';
  * 
  * // Simple usage
  * notify.success('Operation completed!');
@@ -25,4 +25,4 @@
  * ```
  */
 
-export { notificationStore as notify } from '$lib/stores/notificationStore.svelte';
+export { notificationStore as notify } from '#lib/stores/notificationStore.svelte.ts';

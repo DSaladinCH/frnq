@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { ColorStyle } from "$lib/types/ColorStyle";
-	import { TextSize } from "$lib/types/TextSize";
+	import { ColorStyle } from "#lib/types/ColorStyle.ts";
+	import { TextSize } from "#lib/types/TextSize.ts";
 	import Button from "./Button.svelte";
-	import { formatDateTime } from "$lib/utils/dateFormat";
-	import { formatCurrency } from "$lib/utils/numberFormat";
-	import { userPreferences } from "$lib/stores/userPreferences";
-	import { getTransactionTotal, normalizeImportedTransaction } from "$lib/utils/transactionMath";
+	import { formatDateTime } from "#lib/utils/dateFormat.ts";
+	import { formatCurrency } from "#lib/utils/numberFormat.ts";
+	import { userPreferences } from "#lib/stores/userPreferences.ts";
+	import { getTransactionTotal, normalizeImportedTransaction } from "#lib/utils/transactionMath.ts";
 
 	interface Props {
 		csvData: string[][];

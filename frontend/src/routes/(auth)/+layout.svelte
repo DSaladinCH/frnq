@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { dataStore } from '$lib/stores/dataStore';
-	import { userPreferences } from '$lib/stores/userPreferences';
+	import { dataStore } from '#lib/stores/dataStore.ts';
+	import { userPreferences } from '#lib/stores/userPreferences.ts';
 	import type { Snippet } from 'svelte';
-	import Loading from '$lib/components/Loading.svelte';
+	import Loading from '#lib/components/Loading.svelte';
 
 	let { children }: { children: Snippet } = $props();
 

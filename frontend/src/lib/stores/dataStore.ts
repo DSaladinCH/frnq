@@ -1,14 +1,14 @@
-import type { InvestmentModel, PaginatedInvestmentsResponse } from '$lib/services/investmentService';
-import type { GeneralFeeModel, PaginatedFeesResponse, GroupFeesSummary } from '$lib/services/feeService';
-import type { PositionSnapshot } from '$lib/services/positionService';
-import type { QuoteModel } from '$lib/Models/QuoteModel';
-import { getInvestments } from '$lib/services/investmentService';
-import { getFees } from '$lib/services/feeService';
-import { getPositionSnapshots } from '$lib/services/positionService';
-import type { QuoteGroup } from '$lib/Models/QuoteGroup';
-import { getQuoteGroups } from '$lib/services/groupService';
+import type { InvestmentModel, PaginatedInvestmentsResponse } from '#lib/services/investmentService.ts';
+import type { GeneralFeeModel, PaginatedFeesResponse, GroupFeesSummary } from '#lib/services/feeService.ts';
+import type { PositionSnapshot } from '#lib/services/positionService.ts';
+import type { QuoteModel } from '#lib/Models/QuoteModel.ts';
+import { getInvestments } from '#lib/services/investmentService.ts';
+import { getFees } from '#lib/services/feeService.ts';
+import { getPositionSnapshots } from '#lib/services/positionService.ts';
+import type { QuoteGroup } from '#lib/Models/QuoteGroup.ts';
+import { getQuoteGroups } from '#lib/services/groupService.ts';
 import { infiniteFeesList } from './infiniteFeesList';
-import { getForecast, type ForecastDayDto } from '$lib/services/forecastService';
+import { getForecast, type ForecastDayDto } from '#lib/services/forecastService.ts';
 
 // Simple reactive data store without using runes in TS file
 export class DataStore {
@@ -224,7 +224,7 @@ export class DataStore {
 	// Method to add new investment and refresh data in the background
 	async addInvestment(investment: Omit<InvestmentModel, 'id'>) {
 		await this.runWithSecondaryLoading(async () => {
-			const { addInvestment: addInvestmentAPI } = await import('$lib/services/investmentService');
+			const { addInvestment: addInvestmentAPI } = await import('#lib/services/investmentService.ts');
 			await addInvestmentAPI(investment as any);
 		});
 		this.fetchAllDataInBackground();
@@ -234,7 +234,7 @@ export class DataStore {
 	async updateInvestment(investment: InvestmentModel) {
 		await this.runWithSecondaryLoading(async () => {
 			const { updateInvestment: updateInvestmentAPI } = await import(
-				'$lib/services/investmentService'
+				'#lib/services/investmentService.ts'
 			);
 			await updateInvestmentAPI(investment);
 		});
@@ -244,7 +244,7 @@ export class DataStore {
 	async deleteInvestment(investmentId: number) {
 		await this.runWithSecondaryLoading(async () => {
 			const { deleteInvestment: deleteInvestmentAPI } = await import(
-				'$lib/services/investmentService'
+				'#lib/services/investmentService.ts'
 			);
 			await deleteInvestmentAPI(investmentId);
 		});
@@ -253,7 +253,7 @@ export class DataStore {
 
 	async addQuoteGroup(name: string) {
 		await this.runWithSecondaryLoading(async () => {
-			const { createQuoteGroup: addQuoteGroupAPI } = await import('$lib/services/groupService');
+			const { createQuoteGroup: addQuoteGroupAPI } = await import('#lib/services/groupService.ts');
 			await addQuoteGroupAPI(name);
 		});
 		this.fetchAllDataInBackground();
@@ -261,7 +261,7 @@ export class DataStore {
 
 	async updateQuoteGroup(groupId: number, name: string) {
 		await this.runWithSecondaryLoading(async () => {
-			const { updateQuoteGroup: updateQuoteGroupAPI } = await import('$lib/services/groupService');
+			const { updateQuoteGroup: updateQuoteGroupAPI } = await import('#lib/services/groupService.ts');
 			await updateQuoteGroupAPI(groupId, name);
 		});
 		this.fetchAllDataInBackground();
@@ -269,7 +269,7 @@ export class DataStore {
 
 	async deleteQuoteGroup(groupId: number) {
 		await this.runWithSecondaryLoading(async () => {
-			const { deleteQuoteGroup: deleteQuoteGroupAPI } = await import('$lib/services/groupService');
+			const { deleteQuoteGroup: deleteQuoteGroupAPI } = await import('#lib/services/groupService.ts');
 			await deleteQuoteGroupAPI(groupId);
 		});
 		this.fetchAllDataInBackground();
@@ -280,7 +280,7 @@ export class DataStore {
 			const {
 				assignQuoteToGroup: assignQuoteToGroupAPI,
 				removeQuoteFromGroup: removeQuoteFromGroupAPI
-			} = await import('$lib/services/groupService');
+			} = await import('#lib/services/groupService.ts');
 
 			if (groupId === 0) {
 				await removeQuoteFromGroupAPI(quote.id, quote.group?.id);
@@ -294,7 +294,7 @@ export class DataStore {
 	async updateQuoteCustomName(quoteId: number, customName: string) {
 		await this.runWithSecondaryLoading(async () => {
 			const { updateQuoteCustomName: updateCustomQuoteNameAPI } = await import(
-				'$lib/services/quoteService'
+				'#lib/services/quoteService.ts'
 			);
 			await updateCustomQuoteNameAPI(quoteId, customName);
 		});
@@ -304,7 +304,7 @@ export class DataStore {
 	async removeQuoteCustomName(quoteId: number) {
 		await this.runWithSecondaryLoading(async () => {
 			const { removeQuoteCustomName: removeCustomQuoteNameAPI } = await import(
-				'$lib/services/quoteService'
+				'#lib/services/quoteService.ts'
 			);
 			await removeCustomQuoteNameAPI(quoteId);
 		});
@@ -329,7 +329,7 @@ export class DataStore {
 	// Method to add new fee and refresh data in the background
 	async addFee(fee: Omit<GeneralFeeModel, 'id' | 'userId' | 'createdAt'>) {
 		await this.runWithSecondaryLoading(async () => {
-			const { addFee: addFeeAPI } = await import('$lib/services/feeService');
+			const { addFee: addFeeAPI } = await import('#lib/services/feeService.ts');
 			await addFeeAPI(fee);
 		});
 		this.fetchAllDataInBackground();
@@ -338,7 +338,7 @@ export class DataStore {
 	// Method to update fee and refresh data in the background
 	async updateFee(fee: GeneralFeeModel) {
 		await this.runWithSecondaryLoading(async () => {
-			const { updateFee: updateFeeAPI } = await import('$lib/services/feeService');
+			const { updateFee: updateFeeAPI } = await import('#lib/services/feeService.ts');
 			await updateFeeAPI(fee);
 		});
 		this.fetchAllDataInBackground();
@@ -346,7 +346,7 @@ export class DataStore {
 
 	async deleteFee(feeId: number) {
 		await this.runWithSecondaryLoading(async () => {
-			const { deleteFee: deleteFeeAPI } = await import('$lib/services/feeService');
+			const { deleteFee: deleteFeeAPI } = await import('#lib/services/feeService.ts');
 			await deleteFeeAPI(feeId);
 		});
 		this.fetchAllDataInBackground();

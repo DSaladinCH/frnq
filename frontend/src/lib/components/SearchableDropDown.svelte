@@ -1,6 +1,6 @@
 <script lang="ts">
-	import type { QuoteModel } from '$lib/Models/QuoteModel';
-	import { searchQuotes } from '$lib/services/quoteService';
+	import type { QuoteModel } from '#lib/Models/QuoteModel.ts';
+	import { searchQuotes } from '#lib/services/quoteService.ts';
 	import Input from './Input.svelte';
 
 	type Props = {

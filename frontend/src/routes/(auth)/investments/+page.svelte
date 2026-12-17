@@ -1,31 +1,31 @@
 <script lang="ts">
-	import InvestmentForm from '$lib/components/InvestmentForm.svelte';
-	import Button from '$lib/components/Button.svelte';
-	import Modal from '$lib/components/Modal.svelte';
-	import type { QuoteModel } from '$lib/Models/QuoteModel';
+	import InvestmentForm from '#lib/components/InvestmentForm.svelte';
+	import Button from '#lib/components/Button.svelte';
+	import Modal from '#lib/components/Modal.svelte';
+	import type { QuoteModel } from '#lib/Models/QuoteModel.ts';
 	import {
 		type InvestmentModel,
 		createDefaultInvestment,
 		investmentValuesValid,
 		type InvestmentFilters
-	} from '$lib/services/investmentService';
-	import { dataStore } from '$lib/stores/dataStore';
-	import InvestmentCard from '$lib/components/InvestmentCard.svelte';
-	import PageHead from '$lib/components/PageHead.svelte';
-	import { TextSize } from '$lib/types/TextSize';
-	import PageTitle from '$lib/components/PageTitle.svelte';
-	import { ContentWidth } from '$lib/types/ContentSize';
+	} from '#lib/services/investmentService.ts';
+	import { dataStore } from '#lib/stores/dataStore.ts';
+	import InvestmentCard from '#lib/components/InvestmentCard.svelte';
+	import PageHead from '#lib/components/PageHead.svelte';
+	import { TextSize } from '#lib/types/TextSize.ts';
+	import PageTitle from '#lib/components/PageTitle.svelte';
+	import { ContentWidth } from '#lib/types/ContentSize.ts';
 	import { goto } from '$app/navigation';
-	import InvestmentListItem from '$lib/components/InvestmentListItem.svelte';
-	import { notify } from '$lib/services/notificationService';
-	import { InfiniteInvestmentsList } from '$lib/stores/infiniteInvestmentsList';
-	import InfiniteScroll from '$lib/components/InfiniteScroll.svelte';
+	import InvestmentListItem from '#lib/components/InvestmentListItem.svelte';
+	import { notify } from '#lib/services/notificationService.ts';
+	import { InfiniteInvestmentsList } from '#lib/stores/infiniteInvestmentsList.ts';
+	import InfiniteScroll from '#lib/components/InfiniteScroll.svelte';
 	import { onMount } from 'svelte';
-	import { formatDate } from '$lib/utils/dateFormat';
-	import { formatNumber } from '$lib/utils/numberFormat';
-	import { userPreferences } from '$lib/stores/userPreferences';
-	import InvestmentFiltersComponent from '$lib/components/InvestmentFilters.svelte';
-	import { StylePadding } from '$lib/types/StylePadding';
+	import { formatDate } from '#lib/utils/dateFormat.ts';
+	import { formatNumber } from '#lib/utils/numberFormat.ts';
+	import { userPreferences } from '#lib/stores/userPreferences.ts';
+	import InvestmentFiltersComponent from '#lib/components/InvestmentFilters.svelte';
+	import { StylePadding } from '#lib/types/StylePadding.ts';
 
 	// Create infinite scroll list
 	const investmentsList = new InfiniteInvestmentsList();

@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { logout } from '$lib/services/authService';
-	import { notify } from '$lib/services/notificationService';
-	import Loading from '$lib/components/Loading.svelte';
+	import { logout } from '#lib/services/authService.ts';
+	import { notify } from '#lib/services/notificationService.ts';
+	import Loading from '#lib/components/Loading.svelte';
 
 	onMount(async () => {
 		try {

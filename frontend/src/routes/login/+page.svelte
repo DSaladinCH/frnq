@@ -1,22 +1,22 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
-	import { page } from '$app/stores';
-	import Button from '$lib/components/Button.svelte';
-	import Input from '$lib/components/Input.svelte';
-	import PasswordInput from '$lib/components/PasswordInput.svelte';
+	import { page } from '$app/state';
+	import Button from '#lib/components/Button.svelte';
+	import Input from '#lib/components/Input.svelte';
+	import PasswordInput from '#lib/components/PasswordInput.svelte';
 	import {
 		login,
 		checkSignupEnabled,
 		getOidcProviders,
 		initiateOidcLogin,
 		type OidcProvider
-	} from '$lib/services/authService';
-	import { notify } from '$lib/services/notificationService';
-	import { ContentWidth } from '$lib/types/ContentSize';
-	import { ColorStyle } from '$lib/types/ColorStyle';
-	import { StylePadding } from '$lib/types/StylePadding';
-	import { TextSize } from '$lib/types/TextSize';
+	} from '#lib/services/authService.ts';
+	import { notify } from '#lib/services/notificationService.ts';
+	import { ContentWidth } from '#lib/types/ContentSize.ts';
+	import { ColorStyle } from '#lib/types/ColorStyle.ts';
+	import { StylePadding } from '#lib/types/StylePadding.ts';
+	import { TextSize } from '#lib/types/TextSize.ts';
 
 	let email = $state('');
 	let password = $state('');
@@ -30,7 +30,7 @@
 
 	onMount(async () => {
 		// Check for error in URL
-		const error = $page.url.searchParams.get('error');
+		const error = page.url.searchParams.get('error');
 		if (error) {
 			notify.error(decodeURIComponent(error));
 		}

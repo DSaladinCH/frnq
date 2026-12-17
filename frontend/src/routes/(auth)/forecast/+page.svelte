@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import PageHead from '$lib/components/PageHead.svelte';
-	import ForecastChart from '$lib/components/ForecastChart.svelte';
-	import { dataStore } from '$lib/stores/dataStore';
-	import PageTitle from '$lib/components/PageTitle.svelte';
-	import Loading from '$lib/components/Loading.svelte';
-	import { formatCurrency, formatNumber } from '$lib/utils/numberFormat';
-	import { userPreferences } from '$lib/stores/userPreferences';
+	import PageHead from '#lib/components/PageHead.svelte';
+	import ForecastChart from '#lib/components/ForecastChart.svelte';
+	import { dataStore } from '#lib/stores/dataStore.ts';
+	import PageTitle from '#lib/components/PageTitle.svelte';
+	import Loading from '#lib/components/Loading.svelte';
+	import { formatCurrency, formatNumber } from '#lib/utils/numberFormat.ts';
+	import { userPreferences } from '#lib/stores/userPreferences.ts';
 
 	// Reactive values that track the store
 	let forecast = $state(dataStore.forecast);

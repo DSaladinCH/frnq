@@ -3,8 +3,8 @@
 	import DropDown from './DropDown.svelte';
 	import Input from './Input.svelte';
 	import Button from './Button.svelte';
-	import { TextSize } from '$lib/types/TextSize';
-	import { ColorStyle } from '$lib/types/ColorStyle';
+	import { TextSize } from '#lib/types/TextSize.ts';
+	import { ColorStyle } from '#lib/types/ColorStyle.ts';
 
 	interface Props {
 		csvHeaders: string[];

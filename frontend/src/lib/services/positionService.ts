@@ -1,4 +1,4 @@
-import type { QuoteModel } from '$lib/Models/QuoteModel';
+import type { QuoteModel } from '#lib/Models/QuoteModel.ts';
 import type { GeneralFeeModel, GroupFeesSummary } from './feeService';
 import { fetchWithAuth } from './authService';
 

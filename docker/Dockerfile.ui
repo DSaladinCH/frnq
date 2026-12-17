@@ -9,21 +9,14 @@ RUN npm ci
 # copy source and build
 COPY frontend/ .
 
-# prevent dev config from being bundled
+# prevent dev config from being bundled (it would shadow the /config.js route)
 RUN rm -f static/config.js
 
 RUN npm run build
 
-# prepare runtime config template
-RUN cp static/config.template.js build/client/config.template.js
-RUN rm -f build/client/config.js.br build/client/config.js.gz
-
 # 2) Runtime stage: slim down image
 FROM node:lts-alpine AS runner
 WORKDIR /app
-
-# runtime-only tooling
-RUN apk add --no-cache gettext
 
 # install ONLY production deps
 COPY frontend/package.json frontend/package-lock.json ./

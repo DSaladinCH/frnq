@@ -1,14 +1,14 @@
 <script lang="ts">
-	import type { GeneralFeeModel } from '$lib/services/feeService';
-	import type { QuoteGroup } from '$lib/Models/QuoteGroup';
+	import type { GeneralFeeModel } from '#lib/services/feeService.ts';
+	import type { QuoteGroup } from '#lib/Models/QuoteGroup.ts';
 	import Button from './Button.svelte';
-	import { ColorStyle } from '$lib/types/ColorStyle';
-	import { TextSize } from '$lib/types/TextSize';
-	import { formatDate, DateFormatType, formatDateTime } from '$lib/utils/dateFormat';
-	import { formatCurrency } from '$lib/utils/numberFormat';
-	import { StylePadding } from '$lib/types/StylePadding';
-	import { ContentWidth } from '$lib/types/ContentSize';
-	import { userPreferences } from '$lib/stores/userPreferences';
+	import { ColorStyle } from '#lib/types/ColorStyle.ts';
+	import { TextSize } from '#lib/types/TextSize.ts';
+	import { formatDate, DateFormatType, formatDateTime } from '#lib/utils/dateFormat.ts';
+	import { formatCurrency } from '#lib/utils/numberFormat.ts';
+	import { StylePadding } from '#lib/types/StylePadding.ts';
+	import { ContentWidth } from '#lib/types/ContentSize.ts';
+	import { userPreferences } from '#lib/stores/userPreferences.ts';
 
 	let {
 		fee,

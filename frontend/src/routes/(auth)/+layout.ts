@@ -1,4 +1,4 @@
-import { accessToken, expiresAt } from '$lib/services/authService';
+import { accessToken, expiresAt } from '#lib/services/authService.ts';
 import type { LayoutLoad } from './$types';
 
 export const load: LayoutLoad = async ({ data }) => {

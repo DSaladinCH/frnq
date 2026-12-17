@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { feeValuesValid, createDefaultFee, type GeneralFeeModel } from '$lib/services/feeService';
-	import { ColorStyle } from '$lib/types/ColorStyle';
+	import { feeValuesValid, createDefaultFee, type GeneralFeeModel } from '#lib/services/feeService.ts';
+	import { ColorStyle } from '#lib/types/ColorStyle.ts';
 	import Button from './Button.svelte';
 	import Input from './Input.svelte';
 	import DropDown from './DropDown.svelte';
-	import { ContentWidth } from '$lib/types/ContentSize';
-	import { StylePadding } from '$lib/types/StylePadding';
-	import { dataStore } from '$lib/stores/dataStore';
-	import { notify } from '$lib/services/notificationService';
+	import { ContentWidth } from '#lib/types/ContentSize.ts';
+	import { StylePadding } from '#lib/types/StylePadding.ts';
+	import { dataStore } from '#lib/stores/dataStore.ts';
+	import { notify } from '#lib/services/notificationService.ts';
 
 	let isLoading1 = $state(false);
 	let isLoading2 = $state(false);

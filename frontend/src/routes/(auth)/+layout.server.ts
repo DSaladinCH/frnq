@@ -1,4 +1,4 @@
-import { bootstrapAuth } from '$lib/services/authService';
+import { bootstrapAuth } from '#lib/services/authService.ts';
 import { redirect } from '@sveltejs/kit';
 import type { LayoutServerLoad } from './$types';
 

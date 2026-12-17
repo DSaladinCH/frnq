@@ -1,15 +1,15 @@
 <script lang="ts">
-	import { InvestmentType, type InvestmentModel } from '$lib/services/investmentService';
-	import type { QuoteModel } from '$lib/Models/QuoteModel';
+	import { InvestmentType, type InvestmentModel } from '#lib/services/investmentService.ts';
+	import type { QuoteModel } from '#lib/Models/QuoteModel.ts';
 	import Button from './Button.svelte';
-	import { ColorStyle } from '$lib/types/ColorStyle';
-	import { TextSize } from '$lib/types/TextSize';
-	import { formatDateTime } from '$lib/utils/dateFormat';
-	import { formatCurrency, formatNumber } from '$lib/utils/numberFormat';
-	import { getTransactionTotal } from '$lib/utils/transactionMath';
-	import { userPreferences } from '$lib/stores/userPreferences';
-	import { StylePadding } from '$lib/types/StylePadding';
-	import { ContentWidth } from '$lib/types/ContentSize';
+	import { ColorStyle } from '#lib/types/ColorStyle.ts';
+	import { TextSize } from '#lib/types/TextSize.ts';
+	import { formatDateTime } from '#lib/utils/dateFormat.ts';
+	import { formatCurrency, formatNumber } from '#lib/utils/numberFormat.ts';
+	import { getTransactionTotal } from '#lib/utils/transactionMath.ts';
+	import { userPreferences } from '#lib/stores/userPreferences.ts';
+	import { StylePadding } from '#lib/types/StylePadding.ts';
+	import { ContentWidth } from '#lib/types/ContentSize.ts';
 
 	let {
 		investment,

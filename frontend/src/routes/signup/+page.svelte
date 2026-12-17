@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
-	import Button from '$lib/components/Button.svelte';
-	import Input from '$lib/components/Input.svelte';
-	import PasswordInput from '$lib/components/PasswordInput.svelte';
-	import { checkSignupEnabled, signup } from '$lib/services/authService';
-	import { notify } from '$lib/services/notificationService';
-	import { ContentWidth } from '$lib/types/ContentSize';
+	import Button from '#lib/components/Button.svelte';
+	import Input from '#lib/components/Input.svelte';
+	import PasswordInput from '#lib/components/PasswordInput.svelte';
+	import { checkSignupEnabled, signup } from '#lib/services/authService.ts';
+	import { notify } from '#lib/services/notificationService.ts';
+	import { ContentWidth } from '#lib/types/ContentSize.ts';
 
 	let email = $state('');
 	let password = $state('');

@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import PortfolioChart from '$lib/components/PortfolioChart.svelte';
-	import PositionCard from '$lib/components/PositionCard.svelte';
-	import { type PositionSnapshot } from '$lib/services/positionService';
-	import { dataStore } from '$lib/stores/dataStore';
-	import PageHead from '$lib/components/PageHead.svelte';
-	import Loading from '$lib/components/Loading.svelte';
-	import { formatCurrency } from '$lib/utils/numberFormat';
-	import { userPreferences } from '$lib/stores/userPreferences';
-	import { getPeriodStart, type DatedFee, type Period } from '$lib/utils/portfolioMath';
+	import PortfolioChart from '#lib/components/PortfolioChart.svelte';
+	import PositionCard from '#lib/components/PositionCard.svelte';
+	import { type PositionSnapshot } from '#lib/services/positionService.ts';
+	import { dataStore } from '#lib/stores/dataStore.ts';
+	import PageHead from '#lib/components/PageHead.svelte';
+	import Loading from '#lib/components/Loading.svelte';
+	import { formatCurrency } from '#lib/utils/numberFormat.ts';
+	import { userPreferences } from '#lib/stores/userPreferences.ts';
+	import { getPeriodStart, type DatedFee, type Period } from '#lib/utils/portfolioMath.ts';
 
 	// Reactive values that track the store - use $derived for efficiency
 	let snapshots = $state(dataStore.snapshots);

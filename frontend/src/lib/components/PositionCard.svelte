@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { formatCurrency, formatNumber } from '$lib/utils/numberFormat';
-	import { userPreferences } from '$lib/stores/userPreferences';
+	import { formatCurrency, formatNumber } from '#lib/utils/numberFormat.ts';
+	import { userPreferences } from '#lib/stores/userPreferences.ts';
 
 	interface Props {
 		summary?: {

@@ -1,4 +1,4 @@
-import type { QuoteGroup } from '$lib/Models/QuoteGroup';
+import type { QuoteGroup } from '#lib/Models/QuoteGroup.ts';
 import { fetchWithAuth } from './authService';
 
 export async function getQuoteGroups(): Promise<QuoteGroup[]> {

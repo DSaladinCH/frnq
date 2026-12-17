@@ -1,5 +1,5 @@
 import { format, startOfYear, subDays, subMonths } from 'date-fns';
-import type { PositionSnapshot } from '$lib/services/positionService';
+import type { PositionSnapshot } from '#lib/services/positionService.ts';
 
 export type Period = '1w' | '1m' | '3m' | 'ytd' | 'all';
 

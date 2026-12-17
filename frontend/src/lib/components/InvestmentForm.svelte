@@ -3,19 +3,19 @@
 		InvestmentType,
 		investmentValuesValid,
 		type InvestmentModel
-	} from '$lib/services/investmentService';
-	import { ColorStyle } from '$lib/types/ColorStyle';
-	import type { QuoteModel } from '$lib/Models/QuoteModel';
+	} from '#lib/services/investmentService.ts';
+	import { ColorStyle } from '#lib/types/ColorStyle.ts';
+	import type { QuoteModel } from '#lib/Models/QuoteModel.ts';
 	import Button from './Button.svelte';
 	import SearchableDropDown from './SearchableDropDown.svelte';
 	import Input from './Input.svelte';
-	import { ContentWidth } from '$lib/types/ContentSize';
-	import { notify } from '$lib/services/notificationService';
-	import { StylePadding } from '$lib/types/StylePadding';
+	import { ContentWidth } from '#lib/types/ContentSize.ts';
+	import { notify } from '#lib/services/notificationService.ts';
+	import { StylePadding } from '#lib/types/StylePadding.ts';
 	import PillToggle from './PillToggle.svelte';
-	import { formatCurrency } from '$lib/utils/numberFormat';
-	import { userPreferences } from '$lib/stores/userPreferences';
-	import { getTransactionTotal } from '$lib/utils/transactionMath';
+	import { formatCurrency } from '#lib/utils/numberFormat.ts';
+	import { userPreferences } from '#lib/stores/userPreferences.ts';
+	import { getTransactionTotal } from '#lib/utils/transactionMath.ts';
 
 	type InvestmentTypeIcon = { type: InvestmentType; faIcon: string };
 	let isLoading1 = $state(false);

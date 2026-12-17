@@ -1,11 +1,11 @@
 <script lang="ts">
-	import type { QuoteModel } from '$lib/Models/QuoteModel';
-	import type { PositionSnapshot } from '$lib/services/positionService';
+	import type { QuoteModel } from '#lib/Models/QuoteModel.ts';
+	import type { PositionSnapshot } from '#lib/services/positionService.ts';
 	import MenuButton from './MenuButton.svelte';
 	import MenuItem from './MenuItem.svelte';
 	import MenuSeparator from './MenuSeparator.svelte';
-	import { formatCurrency, formatNumber } from '$lib/utils/numberFormat';
-	import { userPreferences } from '$lib/stores/userPreferences';
+	import { formatCurrency, formatNumber } from '#lib/utils/numberFormat.ts';
+	import { userPreferences } from '#lib/stores/userPreferences.ts';
 
 	let isGroupRemoving = $state(false);
 	let isCustomNameRemoving = $state(false);

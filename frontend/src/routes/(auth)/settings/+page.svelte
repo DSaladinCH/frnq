@@ -1,17 +1,17 @@
 <script lang="ts">
-	import IconButton from '$lib/components/IconButton.svelte';
-	import Input from '$lib/components/Input.svelte';
-	import PageHead from '$lib/components/PageHead.svelte';
-	import PageTitle from '$lib/components/PageTitle.svelte';
-	import ExternalAccountsSection from '$lib/components/ExternalAccountsSection.svelte';
-	import DropDown from '$lib/components/DropDown.svelte';
-	import { dataStore } from '$lib/stores/dataStore';
-	import { userPreferences } from '$lib/stores/userPreferences';
-	import { ColorStyle } from '$lib/types/ColorStyle';
-	import { notify } from '$lib/services/notificationService';
+	import IconButton from '#lib/components/IconButton.svelte';
+	import Input from '#lib/components/Input.svelte';
+	import PageHead from '#lib/components/PageHead.svelte';
+	import PageTitle from '#lib/components/PageTitle.svelte';
+	import ExternalAccountsSection from '#lib/components/ExternalAccountsSection.svelte';
+	import DropDown from '#lib/components/DropDown.svelte';
+	import { dataStore } from '#lib/stores/dataStore.ts';
+	import { userPreferences } from '#lib/stores/userPreferences.ts';
+	import { ColorStyle } from '#lib/types/ColorStyle.ts';
+	import { notify } from '#lib/services/notificationService.ts';
 	import { tick } from 'svelte';
-	import { DateFormatType } from '$lib/utils/dateFormat';
-	import { NumberFormatType } from '$lib/utils/numberFormat';
+	import { DateFormatType } from '#lib/utils/dateFormat.ts';
+	import { NumberFormatType } from '#lib/utils/numberFormat.ts';
 
 	// Reactive values that track the store
 	let secondaryLoading = $state(dataStore.secondaryLoading);

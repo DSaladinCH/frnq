@@ -5,10 +5,10 @@
 	import type { ForecastDayDto } from '../services/forecastService';
 	import PillToggle from './PillToggle.svelte';
 	import DropDown from './DropDown.svelte';
-	import { dataStore } from '$lib/stores/dataStore';
-	import { userPreferences } from '$lib/stores/userPreferences';
-	import { formatDate } from '$lib/utils/dateFormat';
-	import { formatCurrency } from '$lib/utils/numberFormat';
+	import { dataStore } from '#lib/stores/dataStore.ts';
+	import { userPreferences } from '#lib/stores/userPreferences.ts';
+	import { formatDate } from '#lib/utils/dateFormat.ts';
+	import { formatCurrency } from '#lib/utils/numberFormat.ts';
 
 	let {
 		forecast = [],
@@ -297,7 +297,7 @@
 	}
 </script>
 
-<div class="relative bg-transparent h-[280px] md:h-[400px]">
+<div class="relative bg-transparent h-70 md:h-100">
 	<canvas bind:this={canvas}></canvas>
 </div>
 

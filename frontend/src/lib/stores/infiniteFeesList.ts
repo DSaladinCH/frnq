@@ -1,4 +1,4 @@
-import { getFees, type GeneralFeeModel, type PaginatedFeesResponse } from '$lib/services/feeService';
+import { getFees, type GeneralFeeModel, type PaginatedFeesResponse } from '#lib/services/feeService.ts';
 
 export class InfiniteFeesList {
 	private _items: GeneralFeeModel[] = [];

@@ -4,9 +4,9 @@
 	import type { PositionSnapshot } from '../services/positionService';
 	import PillToggle from './PillToggle.svelte';
 	import DropDown from './DropDown.svelte';
-	import { formatCurrency, formatNumber } from '$lib/utils/numberFormat';
-	import { formatDate } from '$lib/utils/dateFormat';
-	import { userPreferences } from '$lib/stores/userPreferences';
+	import { formatCurrency, formatNumber } from '#lib/utils/numberFormat.ts';
+	import { formatDate } from '#lib/utils/dateFormat.ts';
+	import { userPreferences } from '#lib/stores/userPreferences.ts';
 	import {
 		aggregateByDay,
 		calculatePeriod,
@@ -14,7 +14,7 @@
 		getPeriodStart,
 		type DatedFee,
 		type Period
-	} from '$lib/utils/portfolioMath';
+	} from '#lib/utils/portfolioMath.ts';
 
 	let preferences = $state($userPreferences);
 

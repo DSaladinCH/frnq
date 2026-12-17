@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { InvestmentType, type InvestmentFilters } from '$lib/services/investmentService';
-	import type { QuoteModel } from '$lib/Models/QuoteModel';
-	import type { QuoteGroup } from '$lib/Models/QuoteGroup';
+	import { InvestmentType, type InvestmentFilters } from '#lib/services/investmentService.ts';
+	import type { QuoteModel } from '#lib/Models/QuoteModel.ts';
+	import type { QuoteGroup } from '#lib/Models/QuoteGroup.ts';
 	import Input from './Input.svelte';
 	import DropDown from './DropDown.svelte';
 	import Button from './Button.svelte';
-	import { TextSize } from '$lib/types/TextSize';
+	import { TextSize } from '#lib/types/TextSize.ts';
 
 	let {
 		filters = $bindable(),

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { ColorStyle } from '$lib/types/ColorStyle';
+	import type { ColorStyle } from '#lib/types/ColorStyle.ts';
 
 	let {
 		icon,
