@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { notificationStore, type Notification, type NotificationType } from '$lib/stores/notificationStore.svelte';
-	import { createPortal } from '$lib/utils/portal';
+	import { notificationStore, type Notification, type NotificationType } from '#lib/stores/notificationStore.svelte.ts';
+	import { createPortal } from '#lib/utils/portal.ts';
 	import { fly, fade } from 'svelte/transition';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 
 	let containerRef: HTMLDivElement;
 	let portalTarget: HTMLElement | undefined = $state(undefined);

@@ -3,7 +3,7 @@
 	import { onMount } from 'svelte';
 
 	onMount(() => {
-		goto('/portfolio', { replaceState: true });
+		goto('/portfolio', { replace: true });
 	});
 </script>
 

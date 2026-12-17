@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DSaladin.Frnq.Api.Position;
 
-public class PositionManagement(DatabaseContext databaseContext, IServiceProvider serviceProvider, AuthManagement authManagement)
+public class PositionManagement(DatabaseContext databaseContext, IServiceProvider serviceProvider, AuthManagement authManagement, SplitAdjustment splitAdjustment)
 {
 	private readonly Guid userId = authManagement.GetCurrentUserId();
 
@@ -34,6 +34,7 @@ public class PositionManagement(DatabaseContext databaseContext, IServiceProvide
 			return ApiResponse.Create(new PositionsResponse { Snapshots = [], Quotes = [] }, System.Net.HttpStatusCode.OK);
 
 		DateTime calculationStart = investments.Min(i => i.Date.Date);
+		bool allTime = from is null;
 		from ??= calculationStart;
 		from = DateTime.SpecifyKind(from.Value, DateTimeKind.Utc);
 		if (from > to)
@@ -41,15 +42,18 @@ public class PositionManagement(DatabaseContext databaseContext, IServiceProvide
 
 		HashSet<int> quoteIds = investments.Select(i => i.QuoteId).ToHashSet();
 
-		// Update historical prices with any missing data
+		// Update historical prices with any missing data. Always up to now, because a split changes all earlier prices.
+		DateTime fetchEnd = to.Value > DateTime.UtcNow ? to.Value : DateTime.UtcNow;
 		await Parallel.ForEachAsync(quoteIds, new ParallelOptions() { MaxDegreeOfParallelism = 2 }, async (quoteId, ct) =>
 		{
 			// Create a new scope for each parallel operation
 			using IServiceScope scope = serviceProvider.CreateScope();
 			QuoteManagement scopedQuoteManagement = scope.ServiceProvider.GetRequiredService<QuoteManagement>();
 
-			await scopedQuoteManagement.GetHistoricalPricesAsync(quoteId, calculationStart, (DateTime)to, ct);
+			await scopedQuoteManagement.GetHistoricalPricesAsync(quoteId, calculationStart, fetchEnd, ct);
 		});
+
+		investments = await splitAdjustment.AdjustAsync(investments, cancellationToken);
 
 		// Get all prices up to the requested 'to' date
 		List<QuotePrice> prices = await databaseContext.QuotePrices
@@ -72,13 +76,13 @@ public class PositionManagement(DatabaseContext databaseContext, IServiceProvide
 		foreach (IGrouping<(Guid UserId, int QuoteId), InvestmentModel> group in investmentGroups)
 		{
 			decimal totalFees = 0;           // lifetime fees for info
-			decimal realizedCash = 0;        // dividends + net sell proceeds
+			decimal realizedCash = 0;        // net dividends + net sell proceeds
 			decimal realizedGain = 0;        // actual profit from sells and dividends
 			decimal totalInvestedCash = 0;   // all cash ever invested (including reinvested)
 			Queue<(decimal Amount, decimal PricePerUnit)> lots = new();
 
 			int invIndex = 0;
-			List<InvestmentModel> invs = group.OrderBy(i => i.Date).ToList();
+			List<InvestmentModel> invs = [.. group.InCalculationOrder()];
 			QuoteModel quote = invs.First().Quote;
 			QuotePrice? lastKnownPrice = null;
 
@@ -140,8 +144,11 @@ public class PositionManagement(DatabaseContext databaseContext, IServiceProvide
 					}
 					else if (inv.Type == InvestmentType.Dividend)
 					{
-						realizedCash += inv.Amount;  // pure cash in
-						realizedGain += inv.Amount;  // dividends are pure profit
+						decimal netDividend = inv.Amount - inv.TotalFees;
+
+						realizedCash += netDividend;  // pure cash in
+						realizedGain += netDividend;  // dividends are pure profit
+						totalFees += inv.TotalFees;
 					}
 
 					invIndex++;
@@ -162,14 +169,9 @@ public class PositionManagement(DatabaseContext databaseContext, IServiceProvide
 
 				decimal marketPrice = price?.Close ?? 0m;
 				decimal currentShares = lots.Sum(l => l.Amount);
-				decimal marketValue = marketPrice * currentShares;
 
 				// Calculate invested amount from remaining lots (cost basis of current holdings)
 				decimal investedCash = lots.Sum(l => l.Amount * l.PricePerUnit);
-
-				// total value = remaining shares value + realized cash (dividends + sells)
-				decimal totalValue = marketValue + realizedCash;
-				decimal profit = totalValue - investedCash;
 
 				if (day >= from.Value.Date)
 				{
@@ -184,6 +186,7 @@ public class PositionManagement(DatabaseContext databaseContext, IServiceProvide
 						TotalFees = totalFees,
 						MarketPricePerUnit = marketPrice,
 						RealizedGain = realizedGain,
+						RealizedCash = realizedCash,
 						TotalInvestedCash = totalInvestedCash
 					});
 				}
@@ -198,7 +201,8 @@ public class PositionManagement(DatabaseContext databaseContext, IServiceProvide
 			.Select(g => g.First())];
 
 		// Load general fees for the requested date range
-		DateTime fromDate = from.Value;
+		// Without a requested start, fees from before the first investment (e.g. account opening) count as well
+		DateTime fromDate = allTime ? DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Utc) : from.Value;
 		DateTime toDate = (DateTime)to;
 		List<GeneralFee.GeneralFeeModel> generalFees = await databaseContext.GeneralFees
 			.AsNoTracking()
@@ -209,6 +213,7 @@ public class PositionManagement(DatabaseContext databaseContext, IServiceProvide
 		// Aggregate fees by group and calculate overall fees
 		List<GroupFeesSummaryDto> groupFeesSummaries = [];
 		decimal overallFees = 0;
+		List<GeneralFeeViewDto> overallFeeDetails = [];
 
 		// Group fees by GroupId
 		var feesByGroup = generalFees.GroupBy(f => f.GroupId);
@@ -218,6 +223,7 @@ public class PositionManagement(DatabaseContext databaseContext, IServiceProvide
 			{
 				// Portfolio-level fees
 				overallFees = group.Sum(f => f.Amount);
+				overallFeeDetails = [.. group.Select(GeneralFeeViewDto.FromModel)];
 			}
 			else
 			{
@@ -239,7 +245,8 @@ public class PositionManagement(DatabaseContext databaseContext, IServiceProvide
 			Snapshots = allSnapshots,
 			Quotes = [.. uniqueQuotes.Select(QuoteViewDto.FromModel)],
 			GroupFeesSummaries = groupFeesSummaries,
-			OverallFees = overallFees
+			OverallFees = overallFees,
+			OverallFeeDetails = overallFeeDetails
 		}, System.Net.HttpStatusCode.OK);
 	}
 }

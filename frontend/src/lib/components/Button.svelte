@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { ColorStyle } from '$lib/types/ColorStyle';
-	import { ContentWidth } from '$lib/types/ContentSize';
-	import { StylePadding } from '$lib/types/StylePadding';
-	import { TextSize } from '$lib/types/TextSize';
+	import { ColorStyle } from '#lib/types/ColorStyle.ts';
+	import { ContentWidth } from '#lib/types/ContentSize.ts';
+	import { StylePadding } from '#lib/types/StylePadding.ts';
+	import { TextSize } from '#lib/types/TextSize.ts';
 	import type { Snippet } from 'svelte';
 
 	let {

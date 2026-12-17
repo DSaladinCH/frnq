@@ -1,5 +1,5 @@
-import { browser } from '$app/environment';
-import { getApiBaseUrl } from '$lib/config';
+import { browser } from '$app/env';
+import { getApiBaseUrl } from '#lib/config.ts';
 import { writable, derived } from 'svelte/store';
 
 export interface AuthResponse {

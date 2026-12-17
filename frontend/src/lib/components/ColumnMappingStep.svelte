@@ -3,8 +3,8 @@
 	import DropDown from './DropDown.svelte';
 	import Input from './Input.svelte';
 	import Button from './Button.svelte';
-	import { TextSize } from '$lib/types/TextSize';
-	import { ColorStyle } from '$lib/types/ColorStyle';
+	import { TextSize } from '#lib/types/TextSize.ts';
+	import { ColorStyle } from '#lib/types/ColorStyle.ts';
 
 	interface Props {
 		csvHeaders: string[];
@@ -160,8 +160,6 @@
 				mappedValue = 'SELL';
 			} else if (['dividend', 'div', 'd'].includes(normalizedValue)) {
 				mappedValue = 'DIVIDEND';
-			} else if (normalizedValue.includes('split')) {
-				mappedValue = 'SPLIT';
 			}
 
 			valueMappings.type[value] = mappedValue;

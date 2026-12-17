@@ -1,13 +1,13 @@
 <script lang="ts">
-	import Button from "$lib/components/Button.svelte";
-	import DropDown from "$lib/components/DropDown.svelte";
-	import IconButton from "$lib/components/IconButton.svelte";
-	import Input from "$lib/components/Input.svelte";
-	import PasswordInput from "$lib/components/PasswordInput.svelte";
-	import PillToggle from "$lib/components/PillToggle.svelte";
-	import SearchableDropDown from "$lib/components/SearchableDropDown.svelte";
-	import { ColorStyle } from "$lib/types/ColorStyle";
-	import { ContentWidth } from "$lib/types/ContentSize";
+	import Button from "#lib/components/Button.svelte";
+	import DropDown from "#lib/components/DropDown.svelte";
+	import IconButton from "#lib/components/IconButton.svelte";
+	import Input from "#lib/components/Input.svelte";
+	import PasswordInput from "#lib/components/PasswordInput.svelte";
+	import PillToggle from "#lib/components/PillToggle.svelte";
+	import SearchableDropDown from "#lib/components/SearchableDropDown.svelte";
+	import { ColorStyle } from "#lib/types/ColorStyle.ts";
+	import { ContentWidth } from "#lib/types/ContentSize.ts";
 
 	let pillToggleValue = $state("on");
 </script>

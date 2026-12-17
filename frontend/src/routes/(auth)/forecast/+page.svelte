@@ -1,16 +1,17 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import PageHead from '$lib/components/PageHead.svelte';
-	import ForecastChart from '$lib/components/ForecastChart.svelte';
-	import { dataStore } from '$lib/stores/dataStore';
-	import PageTitle from '$lib/components/PageTitle.svelte';
-	import Loading from '$lib/components/Loading.svelte';
-	import { formatCurrency, formatNumber } from '$lib/utils/numberFormat';
-	import { userPreferences } from '$lib/stores/userPreferences';
+	import PageHead from '#lib/components/PageHead.svelte';
+	import ForecastChart from '#lib/components/ForecastChart.svelte';
+	import { dataStore } from '#lib/stores/dataStore.ts';
+	import PageTitle from '#lib/components/PageTitle.svelte';
+	import Loading from '#lib/components/Loading.svelte';
+	import { formatCurrency, formatNumber } from '#lib/utils/numberFormat.ts';
+	import { userPreferences } from '#lib/stores/userPreferences.ts';
 
 	// Reactive values that track the store
 	let forecast = $state(dataStore.forecast);
 	let quotes = $state(dataStore.quotes);
+	let includesFutureInvestments = $state(dataStore.getSavedForecastType());
 	let fetchLoading = $state(dataStore.fetchLoading);
 	let showFetchLoading = $state(dataStore.fetchLoading);
 	let preferences = $state($userPreferences);
@@ -21,6 +22,7 @@
 		const unsubscribe = dataStore.subscribe(() => {
 			forecast = dataStore.forecast;
 			quotes = dataStore.quotes;
+			includesFutureInvestments = dataStore.getSavedForecastType();
 			fetchLoading = dataStore.fetchLoading;
 		});
 
@@ -359,29 +361,32 @@
 		<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-8">
 			<div class="card">
 				<div class="mb-1 text-sm font-medium color-muted">
-					<i class="fa-solid fa-chart-line mr-2"></i>Latest Median
+					<i class="fa-solid fa-chart-line mr-2"></i>Expected Value
 				</div>
 				<div class="text-2xl font-bold">
 					{formatCurrency(stats.latestMedian, 'CHF', preferences.numberFormat, { maximumFractionDigits: 0 })}
 				</div>
+				<div class="mt-1 text-sm color-muted">A normal outcome: it could end higher or lower than this</div>
 			</div>
 
 			<div class="card">
 				<div class="mb-1 text-sm font-medium color-muted">
-					<i class="fa-solid fa-arrow-up mr-2"></i>Upside (Max)
+					<i class="fa-solid fa-arrow-up mr-2"></i>If it goes well
 				</div>
 				<div class="text-2xl font-bold color-success">
 					{formatCurrency(stats.maxUpper, 'CHF', preferences.numberFormat, { maximumFractionDigits: 0 })}
 				</div>
+				<div class="mt-1 text-sm color-muted">It could end this high, but higher is unlikely</div>
 			</div>
 
 			<div class="card">
 				<div class="mb-1 text-sm font-medium color-muted">
-					<i class="fa-solid fa-arrow-down mr-2"></i>Downside (Min)
+					<i class="fa-solid fa-arrow-down mr-2"></i>If it goes badly
 				</div>
 				<div class="text-2xl font-bold color-error">
 					{formatCurrency(stats.minLower, 'CHF', preferences.numberFormat, { maximumFractionDigits: 0 })}
 				</div>
+				<div class="mt-1 text-sm color-muted">It could end this low, but lower is unlikely</div>
 			</div>
 
 			<div class="card">
@@ -396,8 +401,17 @@
 						>({stats.changePercent >= 0 ? '+' : ''}{formatNumber(stats.changePercent, preferences.numberFormat, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%)</span
 					>
 				</div>
+				<div class="mt-1 text-sm color-muted">
+					{includesFutureInvestments
+						? 'The expected value compared with today, including the money you are expected to add'
+						: 'The expected value compared with today'}
+				</div>
 			</div>
 		</div>
+	{:else if !fetchLoading}
+		<p class="color-muted text-center">
+			No forecast available yet. It needs a few weeks of prices for everything you hold.
+		</p>
 	{/if}
 
 	<!-- Cards Section -->
@@ -436,7 +450,7 @@
 					</div>
 					<div class="space-y-2">
 						<div class="flex max-xs:flex-col justify-between text-sm">
-							<span class="color-muted">Median:</span>
+							<span class="color-muted">Expected:</span>
 							<span class="font-medium">
 								{formatCurrency(values.median, 'CHF', preferences.numberFormat, { maximumFractionDigits: 0 })}
 							</span>
@@ -462,7 +476,7 @@
 					</div>
 					<div class="space-y-2">
 						<div class="flex justify-between text-sm">
-							<span class="color-muted">Median:</span>
+							<span class="color-muted">Expected:</span>
 							<span class="font-medium">
 								{formatCurrency(values.median, 'CHF', preferences.numberFormat, { maximumFractionDigits: 0 })}
 							</span>

@@ -1,4 +1,4 @@
-import type { QuoteModel } from '$lib/Models/QuoteModel';
+import type { QuoteModel } from '#lib/Models/QuoteModel.ts';
 import { fetchWithAuth } from './authService';
 
 export async function searchQuotes(query: string, providerId: string = 'yahoo-finance'): Promise<QuoteModel[]> {

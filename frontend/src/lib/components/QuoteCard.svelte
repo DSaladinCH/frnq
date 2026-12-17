@@ -1,11 +1,11 @@
 <script lang="ts">
-	import type { QuoteModel } from '$lib/Models/QuoteModel';
-	import type { PositionSnapshot } from '$lib/services/positionService';
+	import type { QuoteModel } from '#lib/Models/QuoteModel.ts';
+	import type { PositionSnapshot } from '#lib/services/positionService.ts';
 	import MenuButton from './MenuButton.svelte';
 	import MenuItem from './MenuItem.svelte';
 	import MenuSeparator from './MenuSeparator.svelte';
-	import { formatCurrency, formatNumber } from '$lib/utils/numberFormat';
-	import { userPreferences } from '$lib/stores/userPreferences';
+	import { formatCurrency, formatNumber } from '#lib/utils/numberFormat.ts';
+	import { userPreferences } from '#lib/stores/userPreferences.ts';
 
 	let isGroupRemoving = $state(false);
 	let isCustomNameRemoving = $state(false);
@@ -23,6 +23,7 @@
 	let {
 		quote,
 		snapshot,
+		totalReturnPct,
 		onAssignGroup,
 		onRemoveGroup,
 		onUpdateCustomName,
@@ -30,6 +31,8 @@
 	}: {
 		quote: QuoteModel;
 		snapshot: PositionSnapshot;
+		/** Total profit relative to the invested money, or null if nothing was invested */
+		totalReturnPct: number | null;
 		onAssignGroup: () => void;
 		onRemoveGroup: () => Promise<void>;
 		onUpdateCustomName: () => void;
@@ -41,13 +44,6 @@
 	let totalProfit = $derived(unrealizedGain + snapshot.realizedGain);
 	let positionPerformancePct = $derived(
 		snapshot.invested > 0 ? (unrealizedGain / snapshot.invested) * 100 : 0
-	);
-	let totalReturnPct = $derived(
-		snapshot.totalInvestedCash && snapshot.totalInvestedCash > 0
-			? (totalProfit / snapshot.totalInvestedCash) * 100
-			: snapshot.invested > 0
-				? (totalProfit / snapshot.invested) * 100
-				: 0
 	);
 
 	async function removeGroup() {
@@ -152,7 +148,7 @@
 
 		{#if snapshot.realizedGain !== 0}
 			<div class="flex flex-col pt-2">
-				<span class="text-xs leading-none color-muted mb-1">Realized Gains</span>
+				<span class="text-xs leading-none color-muted mb-1">From Sales and Dividends</span>
 				<span
 					class="text-sm font-semibold leading-none {snapshot.realizedGain < 0 ? 'color-error' : 'color-success'}"
 					>{snapshot.realizedGain >= 0 ? '+' : ''} {formatCurrency(snapshot.realizedGain, quote.currency, preferences.numberFormat)}</span
@@ -166,9 +162,11 @@
 				<span class="text-lg font-bold leading-none {totalProfit < 0 ? 'color-error' : 'color-success'}"
 					>{totalProfit >= 0 ? '+' : ''} {formatCurrency(totalProfit, quote.currency, preferences.numberFormat)}</span
 				>
-				<span class="text-sm font-semibold leading-none {totalProfit < 0 ? 'color-error' : 'color-success'}"
-					>({totalReturnPct >= 0 ? '+' : ''} {formatNumber(totalReturnPct, preferences.numberFormat, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%)</span
-				>
+				{#if totalReturnPct !== null}
+					<span class="text-sm font-semibold leading-none {totalProfit < 0 ? 'color-error' : 'color-success'}"
+						>({totalReturnPct >= 0 ? '+' : ''} {formatNumber(totalReturnPct, preferences.numberFormat, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%)</span
+					>
+				{/if}
 			</div>
 		</div>
 	</div>

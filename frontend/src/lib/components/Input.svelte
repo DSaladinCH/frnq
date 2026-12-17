@@ -8,7 +8,7 @@
 	import localeFr from 'air-datepicker/locale/fr';
 	import localeIt from 'air-datepicker/locale/it';
 	import { onMount } from 'svelte';
-	import { userPreferences, DateFormatType } from '$lib/stores/userPreferences';
+	import { userPreferences, DateFormatType } from '#lib/stores/userPreferences.ts';
 
 	let {
 		type = 'text',

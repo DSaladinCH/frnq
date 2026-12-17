@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { createPortal } from '$lib/utils/portal.js';
+	import { createPortal } from '#lib/utils/portal.ts';
 	import type { Snippet } from 'svelte';
 
 	interface Option {

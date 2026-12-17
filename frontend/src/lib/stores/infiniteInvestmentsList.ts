@@ -1,4 +1,4 @@
-import { getInvestments, type InvestmentModel, type PaginatedInvestmentsResponse, type InvestmentFilters } from '$lib/services/investmentService';
+import { getInvestments, type InvestmentModel, type PaginatedInvestmentsResponse, type InvestmentFilters } from '#lib/services/investmentService.ts';
 
 export class InfiniteInvestmentsList {
 	private _items: InvestmentModel[] = [];

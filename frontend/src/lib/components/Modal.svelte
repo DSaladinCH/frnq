@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Button from './Button.svelte';
-	import { ColorStyle } from '$lib/types/ColorStyle';
-	import { StylePadding } from '$lib/types/StylePadding';
+	import { ColorStyle } from '#lib/types/ColorStyle.ts';
+	import { StylePadding } from '#lib/types/StylePadding.ts';
 
 	let {
 		showModal = $bindable(),

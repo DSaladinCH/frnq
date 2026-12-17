@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DSaladin.Frnq.Api.Investment;
 
-public class InvestmentManagement(QuoteManagement quoteManagement, DatabaseContext databaseContext, AuthManagement authManagement)
+public class InvestmentManagement(QuoteManagement quoteManagement, DatabaseContext databaseContext, AuthManagement authManagement, SplitAdjustment splitAdjustment)
 {
 	private readonly Guid userId = authManagement.GetCurrentUserId();
 
@@ -213,6 +213,9 @@ public class InvestmentManagement(QuoteManagement quoteManagement, DatabaseConte
 		if (investment is null)
 			return ApiResponses.NotFound404;
 
+		if (!await CanDeleteInvestmentAsync(investment, cancellationToken))
+			return ApiResponse.Create("INSUFFICIENT_HOLDINGS", "These shares were sold later. Delete or change the sell first.", System.Net.HttpStatusCode.BadRequest);
+
 		databaseContext.Investments.Remove(investment);
 		await databaseContext.SaveChangesAsync(cancellationToken);
 
@@ -237,23 +240,26 @@ public class InvestmentManagement(QuoteManagement quoteManagement, DatabaseConte
 			.Where(i => i.UserId == userId && quoteIds.Contains(i.QuoteId) && (!replacementId.HasValue || i.Id != replacementId.Value))
 			.ToListAsync(cancellationToken);
 		investments.AddRange(candidates);
+		investments = await splitAdjustment.AdjustAsync(investments, cancellationToken);
 
-		foreach (IGrouping<int, InvestmentModel> quoteInvestments in investments.GroupBy(i => i.QuoteId))
-		{
-			decimal holdings = 0;
-			foreach (InvestmentModel investment in quoteInvestments.OrderBy(i => i.Date).ThenBy(i => i.Id))
-			{
-				if (investment.Type == InvestmentType.Buy)
-					holdings += investment.Amount;
-				else if (investment.Type == InvestmentType.Sell)
-				{
-					if (investment.Amount > holdings)
-						return false;
-					holdings -= investment.Amount;
-				}
-			}
-		}
+		return investments.GroupBy(i => i.QuoteId).All(quoteInvestments => InvestmentHoldings.Calculate(quoteInvestments) is not null);
+	}
 
-		return true;
+	private async Task<bool> CanDeleteInvestmentAsync(InvestmentModel investment, CancellationToken cancellationToken)
+	{
+		// Removing a sell or a dividend never reduces the shares held
+		if (investment.Type is InvestmentType.Sell or InvestmentType.Dividend)
+			return true;
+
+		List<InvestmentModel> investments = await databaseContext.Investments
+			.AsNoTracking()
+			.Where(i => i.UserId == userId && i.QuoteId == investment.QuoteId)
+			.ToListAsync(cancellationToken);
+
+		investments = await splitAdjustment.AdjustAsync(investments, cancellationToken);
+
+		// Already inconsistent data must stay deletable, otherwise it could not be cleaned up
+		return InvestmentHoldings.Calculate(investments) is null
+			|| InvestmentHoldings.Calculate(investments.Where(i => i.Id != investment.Id)) is not null;
 	}
 }

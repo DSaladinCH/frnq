@@ -6,7 +6,7 @@ Purpose
 
 Repo layout
 - Backend: `src/backend/frnq-api/` (ASP.NET Core 9, EF Core 9, PostgreSQL, JWT, RazorLight, OpenAPI in Development)
-- Frontend: `src/frontend/` (SvelteKit 2, Svelte 5, TypeScript, Tailwind v4, Vite, ESLint/Prettier, svelte-i18n)
+- Frontend: `src/frontend/` (SvelteKit 3, Svelte 5, TypeScript, Tailwind v4, Vite, ESLint/Prettier, svelte-i18n)
 - Dev UI origin: http://localhost:5173
 
 General conventions

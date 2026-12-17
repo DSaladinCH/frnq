@@ -1,7 +1,7 @@
 import { writable } from 'svelte/store';
-import { fetchWithAuth } from '$lib/services/authService';
-import { DateFormatType } from '$lib/utils/dateFormat';
-import { NumberFormatType } from '$lib/utils/numberFormat';
+import { fetchWithAuth } from '#lib/services/authService.ts';
+import { DateFormatType } from '#lib/utils/dateFormat.ts';
+import { NumberFormatType } from '#lib/utils/numberFormat.ts';
 import { dataStore } from './dataStore';
 
 export { DateFormatType, NumberFormatType };

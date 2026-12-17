@@ -1,11 +1,12 @@
 <script lang="ts">
-	import PageHead from '$lib/components/PageHead.svelte';
-	import PageTitle from '$lib/components/PageTitle.svelte';
-	import ImportWizard from '$lib/components/ImportWizard.svelte';
-	import { addInvestmentsBulk, InvestmentType } from '$lib/services/investmentService';
-	import type { InvestmentModel } from '$lib/services/investmentService';
+	import PageHead from '#lib/components/PageHead.svelte';
+	import PageTitle from '#lib/components/PageTitle.svelte';
+	import ImportWizard from '#lib/components/ImportWizard.svelte';
+	import { addInvestmentsBulk, InvestmentType } from '#lib/services/investmentService.ts';
+	import { normalizeImportedTransaction } from '#lib/utils/transactionMath.ts';
+	import type { InvestmentModel } from '#lib/services/investmentService.ts';
 	import { onMount } from 'svelte';
-	import Button from '$lib/components/Button.svelte';
+	import Button from '#lib/components/Button.svelte';
 
 	interface ProcessedInvestment {
 		symbol: string;
@@ -41,6 +42,13 @@
 				break;
 		}
 
+		const { amount, pricePerUnit, totalFees } = normalizeImportedTransaction({
+			type: investmentType,
+			amount: processed.amount,
+			pricePerUnit: processed.unitPrice,
+			totalFees: processed.feePrice
+		});
+
 		return {
 			id: 0,
 			quoteId: 0,
@@ -48,9 +56,9 @@
 			quoteSymbol: processed.symbol,
 			date: processed.datetime,
 			type: investmentType,
-			amount: processed.amount,
-			pricePerUnit: processed.unitPrice,
-			totalFees: processed.feePrice,
+			amount,
+			pricePerUnit,
+			totalFees,
 			excludeFromForecast: false
 		};
 	}

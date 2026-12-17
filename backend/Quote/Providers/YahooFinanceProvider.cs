@@ -105,6 +105,7 @@ public class YahooFinanceProvider : IFinanceProvider
 			{ "formatted", "true" },
 			{ "includeAdjustedClose", "true" },
 			{ "interval", "1d" },
+			{ "events", "split" },
 			{ "period1", ((DateTimeOffset)from).ToUnixTimeSeconds().ToString() },
 			{ "period2", ((DateTimeOffset)to).ToUnixTimeSeconds().ToString() },
 			{ "userYfid", "true" },
@@ -157,6 +158,47 @@ public class YahooFinanceProvider : IFinanceProvider
 			});
 		}
 
+		AddSplits(result, json["chart"]?["result"]?[0]?["events"]?["splits"]?.AsObject());
 		return result;
+	}
+
+	private static void AddSplits(List<QuotePrice> prices, JsonObject? splits)
+	{
+		if (splits is null)
+			return;
+
+		foreach (JsonNode? split in splits.Select(s => s.Value))
+		{
+			if (split?["date"] is null || split["numerator"] is null || split["denominator"] is null)
+				continue;
+
+			decimal? ratio = GetSplitRatio(split["numerator"]!.GetValue<decimal>(), split["denominator"]!.GetValue<decimal>());
+			if (ratio is null)
+				continue;
+
+			// The day may be missing in the price list, in that case the split counts from the next day with a price
+			DateTime date = DateTimeOffset.FromUnixTimeSeconds(split["date"]!.GetValue<long>()).UtcDateTime.Date;
+			QuotePrice? price = prices.FirstOrDefault(p => p.Date.Date >= date);
+			if (price is not null)
+				price.SplitRatio = (price.SplitRatio ?? 1) * ratio;
+		}
+	}
+
+	/// <summary>
+	/// Yahoo also reports spin-offs as splits with ratios like 1281:1000. The number of shares does not change there,
+	/// so only ratios of small whole numbers such as 10:1, 3:2 or 1:8 count. Returns null for everything else.
+	/// </summary>
+	public static decimal? GetSplitRatio(decimal numerator, decimal denominator)
+	{
+		const decimal maxSmallerPart = 20;
+
+		if (numerator <= 0 || denominator <= 0 || numerator == denominator)
+			return null;
+
+		decimal divisor = numerator, rest = denominator;
+		while (rest != 0)
+			(divisor, rest) = (rest, divisor % rest);
+
+		return Math.Min(numerator, denominator) / divisor <= maxSmallerPart ? numerator / denominator : null;
 	}
 }

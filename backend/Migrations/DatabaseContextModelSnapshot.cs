@@ -475,6 +475,9 @@ namespace DSaladin.Frnq.Api.Migrations
                     b.Property<int>("QuoteId")
                         .HasColumnType("integer");
 
+                    b.Property<decimal?>("SplitRatio")
+                        .HasColumnType("numeric");
+
                     b.HasKey("Id");
 
                     b.HasIndex("QuoteId", "Date")

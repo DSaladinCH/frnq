@@ -1,5 +1,5 @@
-import type { QuoteModel } from '$lib/Models/QuoteModel';
-import type { GroupFeesSummary } from './feeService';
+import type { QuoteModel } from '#lib/Models/QuoteModel.ts';
+import type { GeneralFeeModel, GroupFeesSummary } from './feeService';
 import { fetchWithAuth } from './authService';
 
 export interface PositionSnapshot {
@@ -14,6 +14,7 @@ export interface PositionSnapshot {
 	totalFees: number;
 	currentValue: number;
 	realizedGain: number;
+	realizedCash: number;
 	unrealizedGain: number;
 	totalProfit: number;
 	totalInvestedCash: number;
@@ -24,6 +25,7 @@ export interface PositionsResponse {
 	quotes: QuoteModel[];
 	groupFeesSummaries: GroupFeesSummary[];
 	overallFees: number;
+	overallFeeDetails: GeneralFeeModel[];
 }
 
 export async function getPositionSnapshots(

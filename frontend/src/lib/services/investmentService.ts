@@ -72,6 +72,12 @@ export function investmentValuesValid(investment: InvestmentModel): boolean {
 	return hasValidQuote && validNumber && hasValidDate;
 }
 
+/** Uses the reason given by the API, e.g. that more shares would be sold than held. */
+async function createError(res: Response, fallback: string): Promise<Error> {
+	const body = await res.json().catch(() => null);
+	return new Error(body?.code === 'INSUFFICIENT_HOLDINGS' ? body.description : fallback);
+}
+
 export async function getInvestments(
 	skip: number = 0, 
 	take: number = 25, 
@@ -105,7 +111,7 @@ export async function addInvestment(investment: InvestmentModel): Promise<void> 
 		body: JSON.stringify(request)
 	});
 
-	if (!res.ok) throw new Error('Failed to add investment');
+	if (!res.ok) throw await createError(res, 'Failed to add investment');
 	return;
 }
 
@@ -121,7 +127,7 @@ export async function addInvestmentsBulk(investments: InvestmentModel[]): Promis
 		body: JSON.stringify(requests)
 	});
 
-	if (!res.ok) throw new Error('Failed to add investments');
+	if (!res.ok) throw await createError(res, 'Failed to add investments');
 	return res.json();
 }
 
@@ -136,7 +142,7 @@ export async function updateInvestment(investment: InvestmentModel): Promise<Inv
 		body: JSON.stringify(investment)
 	});
 
-	if (!res.ok) throw new Error('Failed to update investment');
+	if (!res.ok) throw await createError(res, 'Failed to update investment');
 	return res.json();
 }
 
@@ -145,6 +151,6 @@ export async function deleteInvestment(investmentId: number): Promise<void> {
 		method: 'DELETE'
 	});
 
-	if (!res.ok) throw new Error('Failed to delete investment');
+	if (!res.ok) throw await createError(res, 'Failed to delete investment');
 	return;
 }

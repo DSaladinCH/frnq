@@ -10,7 +10,7 @@ public class PositionSnapshot
 	public string Currency { get; set; } = string.Empty;
 
 	/// <summary>
-	/// The amount of the asset held in the position at the time of the snapshot.
+	/// The amount of the asset held in the position at the time of the snapshot, in today's shares.
 	/// </summary>
 	public decimal Amount { get; set; }
 	/// <summary>
@@ -18,7 +18,7 @@ public class PositionSnapshot
 	/// </summary>
 	public decimal Invested { get; set; }
 	/// <summary>
-	/// The market value of the position at the time of the snapshot
+	/// The market price per share on the day of the snapshot, converted into today's shares if there was a split later.
 	/// </summary>
 	public decimal MarketPricePerUnit { get; set; }
 	/// <summary>
@@ -33,9 +33,14 @@ public class PositionSnapshot
 
 	/// <summary>
 	/// The total realized gain (profit) for this symbol up to the snapshot date.
-	/// This includes: (sale proceeds - cost basis) from all sells + all dividends received.
+	/// This includes: (sale proceeds - cost basis) from all sells + all dividends received (after tax and fees).
 	/// </summary>
 	public decimal RealizedGain { get; set; }
+
+	/// <summary>
+	/// The total cash paid out up to the snapshot date: net sale proceeds + net dividends.
+	/// </summary>
+	public decimal RealizedCash { get; set; }
 
 	/// <summary>
 	/// Unrealized gain/loss on current holdings = CurrentValue - Invested

@@ -35,4 +35,18 @@ public class YahooFinanceProvider: TestBase
 		Assert.NotEmpty(results);
 		Assert.Contains(results, q => q.Symbol == "AAPL");
 	}
+
+	[Fact]
+	public async Task GetHistoricalPricesContainsSplits()
+	{
+		IEnumerable<QuotePrice> nvidia = await _provider.GetHistoricalPricesAsync("NVDA", new DateTime(2024, 6, 3), new DateTime(2024, 6, 14), CancellationToken.None);
+		QuotePrice split = Assert.Single(nvidia, p => p.SplitRatio != null);
+		Assert.Equal(10m, split.SplitRatio);
+		Assert.Equal(new DateTime(2024, 6, 10), split.Date.Date);
+
+		// Reported as a 1281:1000 split, but it was a spin-off
+		IEnumerable<QuotePrice> generalElectric = await _provider.GetHistoricalPricesAsync("GE", new DateTime(2023, 1, 2), new DateTime(2023, 1, 10), CancellationToken.None);
+		Assert.NotEmpty(generalElectric);
+		Assert.All(generalElectric, p => Assert.Null(p.SplitRatio));
+	}
 }

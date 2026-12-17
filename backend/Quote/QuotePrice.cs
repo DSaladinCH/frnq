@@ -18,6 +18,12 @@ public class QuotePrice
 	public decimal High { get; set; }
 	public decimal? AdjustedClose { get; set; }
 
+	/// <summary>
+	/// The number of new shares per old share if a stock split took effect on this day (10 for a 10:1 split), otherwise null.
+	/// </summary>
+	[JsonIgnore]
+	public decimal? SplitRatio { get; set; }
+
 	[NotMapped]
 	[JsonIgnore]
 	public string Currency { get; set; } = string.Empty;

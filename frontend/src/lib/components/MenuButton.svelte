@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { createPortal } from '$lib/utils/portal.js';
-	import { ColorStyle } from '$lib/types/ColorStyle';
+	import { createPortal } from '#lib/utils/portal.ts';
+	import { ColorStyle } from '#lib/types/ColorStyle.ts';
 	import IconButton from './IconButton.svelte';
 	import type { Snippet } from 'svelte';
 

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { page } from '$app/stores';
-	import IconButton from '$lib/components/IconButton.svelte';
+	import { page } from '$app/state';
+	import IconButton from '#lib/components/IconButton.svelte';
 	import { 
 		getOidcProviders, 
 		getExternalLinks, 
@@ -9,11 +9,11 @@
 		unlinkExternalAccount,
 		type OidcProvider,
 		type ExternalLink
-	} from '$lib/services/authService';
-	import { notify } from '$lib/services/notificationService';
-	import { ColorStyle } from '$lib/types/ColorStyle';
-	import { formatDateTime } from '$lib/utils/dateFormat';
-	import { userPreferences } from '$lib/stores/userPreferences';
+	} from '#lib/services/authService.ts';
+	import { notify } from '#lib/services/notificationService.ts';
+	import { ColorStyle } from '#lib/types/ColorStyle.ts';
+	import { formatDateTime } from '#lib/utils/dateFormat.ts';
+	import { userPreferences } from '#lib/stores/userPreferences.ts';
 	import Loading from './Loading.svelte';
 
 	let links = $state<ExternalLink[]>([]);
@@ -33,7 +33,7 @@
 
 	onMount(async () => {
 		// Check if we just linked an account
-		const linked = $page.url.searchParams.get('oidc_linked');
+		const linked = page.url.searchParams.get('oidc_linked');
 		if (linked === 'true') {
 			notify.success('External account linked successfully!');
 			// Clean up URL
