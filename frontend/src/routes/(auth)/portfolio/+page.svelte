@@ -8,12 +8,14 @@
 	import Loading from '$lib/components/Loading.svelte';
 	import { formatCurrency } from '$lib/utils/numberFormat';
 	import { userPreferences } from '$lib/stores/userPreferences';
+	import { getPeriodStart, type DatedFee, type Period } from '$lib/utils/portfolioMath';
 
 	// Reactive values that track the store - use $derived for efficiency
 	let snapshots = $state(dataStore.snapshots);
 	let quotes = $state(dataStore.quotes);
 	let groupFeesSummaries = $state(dataStore.groupFeesSummaries);
 	let overallFees = $state(dataStore.overallFees);
+	let overallFeeDetails = $state(dataStore.overallFeeDetails);
 	let fetchLoading = $state(dataStore.fetchLoading);
 	let showFetchLoading = $state(dataStore.fetchLoading);
 	let preferences = $state($userPreferences);
@@ -29,6 +31,7 @@
 			quotes = dataStore.quotes;
 			groupFeesSummaries = dataStore.groupFeesSummaries;
 			overallFees = dataStore.overallFees;
+			overallFeeDetails = dataStore.overallFeeDetails;
 			fetchLoading = dataStore.fetchLoading;
 		});
 
@@ -140,7 +143,7 @@
 	let filterMode = $state<'full' | 'group' | 'quote'>('full');
 	let filterGroupId = $state<string | null>(null);
 	let filterQuoteId = $state<number | null>(null);
-	let chartPeriod = $state<string>('3m'); // Track the chart's selected period
+	let chartPeriod = $state<Period>('3m'); // Track the chart's selected period
 
 	let filteredSnapshots = $derived.by(() => {
 		let snaps: PositionSnapshot[];
@@ -187,7 +190,7 @@
 		tick();
 	}
 
-	function handlePeriodChange(period: string) {
+	function handlePeriodChange(period: Period) {
 		chartPeriod = period;
 	}
 
@@ -207,51 +210,13 @@
 	}
 	type Card = GroupCard | QuoteCard;
 
-	// Memoize the date range calculation
-	let periodFromDate = $derived.by(() => {
-		const now = new Date();
-		let fromDate: Date;
-
-		switch (chartPeriod) {
-			case '1w':
-				fromDate = new Date(now);
-				fromDate.setDate(now.getDate() - 7);
-				break;
-			case '1m':
-				fromDate = new Date(now);
-				fromDate.setMonth(now.getMonth() - 1);
-				break;
-			case '3m':
-				fromDate = new Date(now);
-				fromDate.setMonth(now.getMonth() - 3);
-				break;
-			case 'ytd':
-				fromDate = new Date(now.getFullYear(), 0, 1);
-				break;
-			case 'all':
-				return null; // null means include all
-			default:
-				fromDate = new Date(now);
-				fromDate.setMonth(now.getMonth() - 3);
-		}
-
-		// Remove time from fromDate for comparison
-		return new Date(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate());
-	});
+	let periodStart = $derived(getPeriodStart(chartPeriod));
 
 	// Helper to check if a quote has any active positions based on the chart's selected period
 	function hasActivePosition(snapshots: PositionSnapshot[]): boolean {
-		if (snapshots.length === 0) return false;
-
-		if (chartPeriod === 'all') {
-			return snapshots.some((snap) => snap.amount > 0);
-		}
-
-		const fromDate = periodFromDate;
-		if (!fromDate) return snapshots.some((snap) => snap.amount > 0);
-
-		const periodSnapshots = snapshots.filter((snap) => new Date(snap.date) >= fromDate);
-		return periodSnapshots.some((snap) => snap.amount > 0);
+		return snapshots.some(
+			(snap) => snap.amount > 0 && (periodStart === null || snap.date.slice(0, 10) >= periodStart)
+		);
 	}
 
 	// Helper to check if a group has any currently active positions
@@ -380,14 +345,8 @@
 
 	function getCardProps(card: Card): PositionCardProps {
 		if (card.type === 'group') {
-			// Filter quotes to only include those with active positions in the selected period
-			const filteredQuotes: Record<number, PositionSnapshot[]> = {};
-			Object.entries(card.quotes).forEach(([quoteKey, snaps]) => {
-				if (hasActivePosition(snaps)) {
-					filteredQuotes[+quoteKey] = snaps;
-				}
-			});
-			const summary = getGroupSummaryLast(filteredQuotes);
+			// Includes sold quotes, so that the values do not depend on the selected period
+			const summary = getGroupSummaryLast(card.quotes);
 			const groupFees = getGroupFees(card.groupId);
 			// Only subtract fees when viewing full portfolio (filterMode === 'full')
 			const adjustedProfit =
@@ -469,22 +428,17 @@
 	let portfolioFeeCard = $derived(getPortfolioFeeCard());
 	let groupFeeCard = $derived(getGroupFeeCard());
 
-	// Calculate total fees based on current filter mode
-	let totalFees = $derived.by(() => {
-		if (filterMode === 'quote') {
-			// Quote view: no fees
-			return 0;
-		} else if (filterMode === 'group' && filterGroupId) {
-			// Group view: only group fees for that group
-			return getGroupFees(filterGroupId);
-		} else {
-			// Full view: all fees (group + portfolio)
-			const groupFees = groupFeesSummaries.reduce(
-				(sum, gfs) => sum + (gfs.totalGeneralFees ?? 0),
-				0
+	// General fees that belong to the current view, with the date they were paid
+	let fees = $derived.by((): DatedFee[] => {
+		if (filterMode === 'quote') return [];
+
+		if (filterMode === 'group' && filterGroupId) {
+			return (
+				groupFeesSummaries.find((s) => s.groupId?.toString() === filterGroupId)?.feeDetails ?? []
 			);
-			return groupFees + (overallFees ?? 0);
 		}
+
+		return [...groupFeesSummaries.flatMap((s) => s.feeDetails), ...overallFeeDetails];
 	});
 </script>
 
@@ -509,7 +463,7 @@
 {#if snapshots.length === 0}
 	<p>No data available.</p>
 {:else if snapshots.length}
-	<PortfolioChart snapshots={filteredSnapshots} onPeriodChange={handlePeriodChange} {totalFees} />
+	<PortfolioChart snapshots={filteredSnapshots} onPeriodChange={handlePeriodChange} {fees} />
 
 	<div
 		class="quote-groups mx-auto mb-3 mt-4 grid w-full grid-cols-[repeat(auto-fit,minmax(300px,450px))] justify-center gap-5 px-3 xl:w-4/5"

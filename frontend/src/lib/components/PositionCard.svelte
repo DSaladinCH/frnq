@@ -48,6 +48,9 @@
 			: 0
 	);
 
+	// Nothing held anymore: only the profit from sales and dividends is left
+	let isSold = $derived(summary.currentValue === 0 && summary.invested === 0);
+
 	function handleCardClick(e: MouseEvent) {
 		if (onView) {
 			e.stopPropagation();
@@ -71,40 +74,45 @@
 >
 	<div class="w-full flex items-center justify-between min-h-8.5 {minimal ? 'h-full mb-0 justify-center' : 'mb-2'}">
 		<span class="font-bold text-xl flex items-center gap-2">{@html title}</span>
+		{#if isSold && !minimal}
+			<span class="color-muted text-sm font-medium">Sold</span>
+		{/if}
 	</div>
 	{#if !minimal}
 		<div class="w-full flex flex-col gap-1.5">
-			<div class="flex justify-between items-center text-base">
-				<span class="font-medium color-muted">Current Value:</span>
-				<span class="font-semibold"
-					>{formatCurrency(summary.currentValue, 'CHF', preferences.numberFormat)}</span
-				>
-			</div>
-			<div class="flex justify-between items-center text-base">
-				<span class="font-medium color-muted">Invested:</span>
-				<span class="font-semibold"
-					>{formatCurrency(summary.invested, 'CHF', preferences.numberFormat)}</span
-				>
-			</div>
-			<div class="h-px bg-muted my-1.25 opacity-30"></div>
-			<div class="flex flex-col gap-1">
-				<div class="flex items-center justify-between gap-2">
-					<span class="font-medium color-muted">Position Gain:</span>
-					<span class="text-xl font-bold {unrealizedGain >= 0 ? 'color-success' : 'color-error'}">
-						{unrealizedGain >= 0 ? '+' : ''} {formatCurrency(unrealizedGain, 'CHF', preferences.numberFormat)}
+			{#if !isSold}
+				<div class="flex justify-between items-center text-base">
+					<span class="font-medium color-muted">Current Value:</span>
+					<span class="font-semibold"
+						>{formatCurrency(summary.currentValue, 'CHF', preferences.numberFormat)}</span
+					>
+				</div>
+				<div class="flex justify-between items-center text-base">
+					<span class="font-medium color-muted">Invested:</span>
+					<span class="font-semibold"
+						>{formatCurrency(summary.invested, 'CHF', preferences.numberFormat)}</span
+					>
+				</div>
+				<div class="h-px bg-muted my-1.25 opacity-30"></div>
+				<div class="flex flex-col gap-1">
+					<div class="flex items-center justify-between gap-2">
+						<span class="font-medium color-muted">Position Gain:</span>
+						<span class="text-xl font-bold {unrealizedGain >= 0 ? 'color-success' : 'color-error'}">
+							{unrealizedGain >= 0 ? '+' : ''} {formatCurrency(unrealizedGain, 'CHF', preferences.numberFormat)}
+						</span>
+					</div>
+					<span class="text-base font-semibold self-end {unrealizedGain >= 0 ? 'color-success' : 'color-error'}">
+						({positionPerformancePct >= 0 ? '+' : ''} {formatNumber(positionPerformancePct, preferences.numberFormat, {
+							maximumFractionDigits: 2
+						})}%)
 					</span>
 				</div>
-				<span class="text-base font-semibold self-end {unrealizedGain >= 0 ? 'color-success' : 'color-error'}">
-					({positionPerformancePct >= 0 ? '+' : ''} {formatNumber(positionPerformancePct, preferences.numberFormat, {
-						maximumFractionDigits: 2
-					})}%)
-				</span>
-			</div>
+			{/if}
 			{#if summary.realized !== 0}
-				<div class="realized-gains-note flex items-center gap-1.5 text-sm color-success mt-1.25 px-2 py-1.25 rounded-sm border-l-2 border-success">
+				<div class="realized-gains-note flex items-center gap-1.5 text-sm mt-1.25 px-2 py-1.25 rounded-sm border-l-2 {summary.realized > 0 ? 'color-success border-success' : 'color-error border-error loss'}">
 					<i class="fa-solid fa-circle-info text-sm opacity-80"></i>
 					<span class="font-medium">
-						+ {formatCurrency(summary.realized, 'CHF', preferences.numberFormat)} in realized gains
+						{summary.realized > 0 ? '+' : ''} {formatCurrency(summary.realized, 'CHF', preferences.numberFormat)} from sales and dividends
 					</span>
 				</div>
 			{/if}
@@ -124,5 +132,9 @@
 <style>
 	.realized-gains-note {
 		background-color: rgba(from var(--color-success) r g b / 0.1);
+	}
+
+	.realized-gains-note.loss {
+		background-color: rgba(from var(--color-error) r g b / 0.1);
 	}
 </style>

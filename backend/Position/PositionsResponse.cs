@@ -19,4 +19,9 @@ public class PositionsResponse
 	/// Total portfolio-level fees (not assigned to any group) for the requested date range.
 	/// </summary>
 	public decimal OverallFees { get; set; }
+
+	/// <summary>
+	/// The individual portfolio-level fees behind <see cref="OverallFees"/>.
+	/// </summary>
+	public List<GeneralFeeViewDto> OverallFeeDetails { get; set; } = [];
 }

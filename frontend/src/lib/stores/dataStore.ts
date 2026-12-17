@@ -21,6 +21,7 @@ export class DataStore {
 	private _groups: QuoteGroup[] = [];
 	private _groupFeesSummaries: GroupFeesSummary[] = [];
 	private _overallFees = 0;
+	private _overallFeeDetails: GeneralFeeModel[] = [];
 	private _forecast: ForecastDayDto[] = [];
 	private _primaryLoading = true;
 	private _secondaryLoading = false;
@@ -56,6 +57,9 @@ export class DataStore {
 	}
 	get overallFees() {
 		return this._overallFees;
+	}
+	get overallFeeDetails() {
+		return this._overallFeeDetails;
 	}
 	get forecast() {
 		return this._forecast;
@@ -120,6 +124,7 @@ export class DataStore {
 		this._quotes = positionsData.quotes;
 		this._groupFeesSummaries = positionsData.groupFeesSummaries || [];
 		this._overallFees = positionsData.overallFees || 0;
+		this._overallFeeDetails = positionsData.overallFeeDetails || [];
 		this._investments = investmentsData.items;
 		this._investmentsTotalCount = investmentsData.totalCount;
 		this._fees = feesData.items;

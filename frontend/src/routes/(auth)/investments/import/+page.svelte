@@ -3,6 +3,7 @@
 	import PageTitle from '$lib/components/PageTitle.svelte';
 	import ImportWizard from '$lib/components/ImportWizard.svelte';
 	import { addInvestmentsBulk, InvestmentType } from '$lib/services/investmentService';
+	import { normalizeImportedTransaction } from '$lib/utils/transactionMath';
 	import type { InvestmentModel } from '$lib/services/investmentService';
 	import { onMount } from 'svelte';
 	import Button from '$lib/components/Button.svelte';
@@ -41,6 +42,13 @@
 				break;
 		}
 
+		const { amount, pricePerUnit, totalFees } = normalizeImportedTransaction({
+			type: investmentType,
+			amount: processed.amount,
+			pricePerUnit: processed.unitPrice,
+			totalFees: processed.feePrice
+		});
+
 		return {
 			id: 0,
 			quoteId: 0,
@@ -48,9 +56,9 @@
 			quoteSymbol: processed.symbol,
 			date: processed.datetime,
 			type: investmentType,
-			amount: processed.amount,
-			pricePerUnit: processed.unitPrice,
-			totalFees: processed.feePrice,
+			amount,
+			pricePerUnit,
+			totalFees,
 			excludeFromForecast: false
 		};
 	}

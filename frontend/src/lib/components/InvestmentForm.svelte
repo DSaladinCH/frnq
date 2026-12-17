@@ -15,6 +15,7 @@
 	import PillToggle from './PillToggle.svelte';
 	import { formatCurrency } from '$lib/utils/numberFormat';
 	import { userPreferences } from '$lib/stores/userPreferences';
+	import { getTransactionTotal } from '$lib/utils/transactionMath';
 
 	type InvestmentTypeIcon = { type: InvestmentType; faIcon: string };
 	let isLoading1 = $state(false);
@@ -79,11 +80,9 @@
 		return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 	}
 
-	let totalInvestment: number = $derived(
-		investment.type === InvestmentType.Dividend
-			? investment.amount
-			: investment.pricePerUnit * investment.amount + investment.totalFees
-	);
+	let isDividend = $derived(investment.type === InvestmentType.Dividend);
+
+	let totalInvestment: number = $derived(getTransactionTotal(investment));
 
 	const investmentTypes: InvestmentTypeIcon[] = [
 		{ type: InvestmentType.Buy, faIcon: 'fa-solid fa-plus-circle' },
@@ -106,6 +105,9 @@
 
 		// Create a snapshot of the investment to prevent reactive updates from affecting the saved data
 		const investmentSnapshot = { ...investment };
+
+		// The price is hidden for dividends
+		if (isDividend) investmentSnapshot.pricePerUnit = 0;
 
 		if (createNew) { isLoading2 = true; } else { isLoading1 = true; }
 
@@ -144,7 +146,7 @@
 	</div>
 
 	<div class="xs:grid-cols-2 grid grid-cols-1 gap-4 sm:grid-cols-3">
-		<div class="flex flex-col {investment.type === InvestmentType.Dividend ? 'hidden' : ''}">
+		<div class="flex flex-col {isDividend ? 'hidden' : ''}">
 			<Input
 				title="Market"
 				type="number"
@@ -164,9 +166,9 @@
 				bind:value={investment.amount}
 			/>
 		</div>
-		<div class="flex flex-col {investment.type === InvestmentType.Dividend ? 'hidden' : ''}">
+		<div class="flex flex-col">
 			<Input
-				title="Fees"
+				title={isDividend ? 'Tax and Fees' : 'Fees'}
 				type="number"
 				step="any"
 				min={0}

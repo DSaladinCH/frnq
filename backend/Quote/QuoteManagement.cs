@@ -120,32 +120,48 @@ public class QuoteManagement(AuthManagement authManagement, DatabaseContext data
 		if (quote.LastUpdatedPrices < DateTime.UtcNow.AddMinutes(-1))
 #endif
 		{
-			// Find earliest and latest in the db result
-			QuotePrice? earliestDb = dbPrices.OrderBy(p => p.Date).FirstOrDefault();
-			QuotePrice? latestDb = dbPrices.OrderByDescending(p => p.Date).FirstOrDefault();
+			// Always request the full range, because the provider changes past prices as well (current day, splits)
+			QuotePrice? oldestStored = dbPrices.MinBy(p => p.Date);
+			DateTime? oldestDay = oldestStored?.Date.Date;
+			decimal? oldestAdjustedClose = oldestStored?.AdjustedClose;
 
-			DateTime? fetchStart = earliestDb == null || earliestDb.Date > from
-				? from
-				: latestDb != null && latestDb.Date < to
-					? latestDb.Date.AddDays(1)
-					: null;
+			ApiResponse<IEnumerable<QuotePrice>> externalPricesResponse = await GetExternalHistoricalPricesAsync(quote, from, to, cancellationToken);
 
-			if (fetchStart.HasValue)
+			// Fetched prices come first, so that they win over stored ones below
+			if (externalPricesResponse.Success)
 			{
-				ApiResponse<IEnumerable<QuotePrice>> externalPricesResponse = await GetExternalHistoricalPricesAsync(quote, fetchStart.Value, to, cancellationToken);
+				dbPrices.InsertRange(0, externalPricesResponse.Value);
 
-				if (externalPricesResponse.Success)
-					dbPrices.AddRange(externalPricesResponse.Value);
+				// A split or dividend changes all earlier prices, so the stored ones from before the range need an update too
+				decimal? newAdjustedClose = externalPricesResponse.Value.FirstOrDefault(p => p.Date.Date == oldestDay)?.AdjustedClose;
+				if (HasChanged(oldestAdjustedClose, newAdjustedClose))
+					await UpdatePricesBeforeAsync(quote, from, cancellationToken);
 			}
 		}
 
 		List<QuotePrice> allCombined = [.. dbPrices
-			.GroupBy(p => p.Date)
+			.GroupBy(p => p.Date.Date)
 			.Select(g => g.First())
 			.Where(p => p.Date >= from && p.Date <= to)
 			.OrderBy(p => p.Date)];
 
 		return ApiResponse.Create(allCombined, System.Net.HttpStatusCode.OK);
+	}
+
+	private static bool HasChanged(decimal? oldPrice, decimal? newPrice)
+	{
+		const decimal tolerance = 0.0001m;
+		return oldPrice > 0 && newPrice is not null && Math.Abs(newPrice.Value / oldPrice.Value - 1) > tolerance;
+	}
+
+	private async Task UpdatePricesBeforeAsync(QuoteModel quote, DateTime end, CancellationToken cancellationToken)
+	{
+		DateTime? firstStored = await databaseContext.QuotePrices
+			.Where(p => p.QuoteId == quote.Id && p.Date < end)
+			.MinAsync(p => (DateTime?)p.Date, cancellationToken);
+
+		if (firstStored.HasValue)
+			await GetExternalHistoricalPricesAsync(quote, firstStored.Value.Date, end, cancellationToken);
 	}
 
 	private async Task<ApiResponse<IEnumerable<QuotePrice>>> GetExternalHistoricalPricesAsync(QuoteModel quote, DateTime fetchStart, DateTime fetchEnd, CancellationToken cancellationToken)

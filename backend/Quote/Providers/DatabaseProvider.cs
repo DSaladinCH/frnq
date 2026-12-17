@@ -79,37 +79,27 @@ public class DatabaseProvider(DatabaseContext databaseContext)
 
 		List<QuotePrice> newPrices = [];
 
-		foreach (QuotePrice price in prices)
+		// Use only the latest price per day from the provider
+		foreach (QuotePrice price in prices.GroupBy(p => p.Date.Date).Select(g => g.MaxBy(p => p.Date)!))
 		{
-			DateTime dateOnly = price.Date.Date;
-
-			if (existingByDate.TryGetValue(dateOnly, out List<QuotePrice>? existingForDate))
+			if (!existingByDate.TryGetValue(price.Date.Date, out List<QuotePrice>? existingForDate))
 			{
-				// Find the existing price with the latest time for this date
-				QuotePrice? latestExisting = existingForDate.OrderByDescending(p => p.Date).FirstOrDefault();
-
-				if (latestExisting != null)
-				{
-					// Only update if the new price has a newer time than the existing latest
-					if (price.Date > latestExisting.Date)
-					{
-						// Remove all existing prices for this date and add the new one
-						databaseContext.QuotePrices.RemoveRange(existingForDate);
-						newPrices.Add(price);
-					}
-					// If new time is not newer, skip this price (don't update)
-				}
-				else
-				{
-					// This shouldn't happen, but add as new if no existing found
-					newPrices.Add(price);
-				}
-			}
-			else
-			{
-				// No existing price for this date, add as new
 				newPrices.Add(price);
+				continue;
 			}
+
+			// The provider keeps the same timestamp while a price is still changing during the day and
+			// rewrites old prices after a split. Its latest answer therefore always replaces the stored price.
+			QuotePrice existing = existingForDate.MaxBy(p => p.Date)!;
+			existing.Date = price.Date;
+			existing.Open = price.Open;
+			existing.Close = price.Close;
+			existing.Low = price.Low;
+			existing.High = price.High;
+			existing.AdjustedClose = price.AdjustedClose;
+			existing.SplitRatio = price.SplitRatio;
+
+			databaseContext.QuotePrices.RemoveRange(existingForDate.Where(p => p != existing));
 		}
 
 		if (newPrices.Count > 0)

@@ -7,6 +7,7 @@
 	import { ContentWidth } from '$lib/types/ContentSize';
 	import { formatDateTime } from '$lib/utils/dateFormat';
 	import { formatCurrency, formatNumber } from '$lib/utils/numberFormat';
+	import { getTransactionTotal } from '$lib/utils/transactionMath';
 	import { userPreferences } from '$lib/stores/userPreferences';
 	import { StylePadding } from '$lib/types/StylePadding';
 
@@ -25,7 +26,8 @@
 	let preferences = $state($userPreferences);
 	let isDeleting = $state(false);
 
-	let dividendHidden = $derived(investment.type === InvestmentType.Dividend ? 'hidden' : '');
+	// Invisible instead of hidden, so that the columns stay aligned
+	let priceHidden = $derived(investment.type === InvestmentType.Dividend ? 'invisible' : '');
 
 	// Subscribe to user preferences changes
 	$effect(() => {
@@ -76,25 +78,25 @@
 		<span class="row-1 color-muted">Amount</span>
 		<span class="row-2 font-bold">{formatNumber(investment.amount, preferences.numberFormat, { minimumFractionDigits: 2, maximumFractionDigits: 6 })}</span>
 
-		<span class="row-1 color-muted {dividendHidden}"
+		<span class="row-1 color-muted {priceHidden}"
 			>Price per Unit</span
 		>
-		<span class="row-2 font-bold {dividendHidden}"
+		<span class="row-2 font-bold {priceHidden}"
 			>{formatCurrency(investment.pricePerUnit, quote.currency, preferences.numberFormat)}</span
 		>
 
-		<span class="row-1 color-muted {dividendHidden}"
+		<span class="row-1 color-muted"
 			>Total Fees</span
 		>
-		<span class="row-2 font-bold {dividendHidden}"
+		<span class="row-2 font-bold"
 			>{formatCurrency(investment.totalFees, quote.currency, preferences.numberFormat)}</span
 		>
 
-		<span class="row-1 color-muted {dividendHidden}"
+		<span class="row-1 color-muted"
 			>Total</span
 		>
-		<span class="row-2 font-bold {dividendHidden}"
-			>{formatCurrency(investment.pricePerUnit * investment.amount + investment.totalFees, quote.currency, preferences.numberFormat)}</span
+		<span class="row-2 font-bold"
+			>{formatCurrency(getTransactionTotal(investment), quote.currency, preferences.numberFormat)}</span
 		>
 
 		<div class="row-span-2 -col-1 h-full">

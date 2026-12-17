@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DSaladin.Frnq.Api.Forecast;
 
-public class ForecastManagement(DatabaseContext databaseContext, AuthManagement authManagement)
+public class ForecastManagement(DatabaseContext databaseContext, AuthManagement authManagement, SplitAdjustment splitAdjustment)
 {
 	private const int simulationCount = 2000;
 	private const int tradingDaysPerYear = 252;
@@ -81,18 +81,18 @@ public class ForecastManagement(DatabaseContext databaseContext, AuthManagement 
 
 	private async Task<(ApiResponse<List<ForecastDayDto>>? Error, ActivePositions? Data)> GetActivePositionsAsync(Guid userId, CancellationToken cancellationToken)
 	{
-		Dictionary<int, decimal> investmentsByQuote = await databaseContext.Investments
+		List<InvestmentModel> investments = await databaseContext.Investments
 			.AsNoTracking()
-			.Where(i => i.UserId == userId && (i.Type == InvestmentType.Buy || i.Type == InvestmentType.Sell))
-			.GroupBy(i => i.QuoteId)
-			.Select(g => new
-			{
-				QuoteId = g.Key,
-				TotalAmount = g.Sum(i => i.Type == InvestmentType.Buy ? i.Amount : -i.Amount)
-			})
-			.ToDictionaryAsync(i => i.QuoteId, i => i.TotalAmount, cancellationToken);
+			.Where(i => i.UserId == userId && i.Type != InvestmentType.Dividend)
+			.ToListAsync(cancellationToken);
 
-		Dictionary<int, decimal> activePositions = investmentsByQuote.Where(kvp => kvp.Value > 0).ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
+		investments = await splitAdjustment.AdjustAsync(investments, cancellationToken);
+
+		Dictionary<int, decimal> activePositions = investments
+			.GroupBy(i => i.QuoteId)
+			.Select(g => new { QuoteId = g.Key, TotalAmount = InvestmentHoldings.Calculate(g) ?? 0 })
+			.Where(p => p.TotalAmount > 0)
+			.ToDictionary(p => p.QuoteId, p => p.TotalAmount);
 		if (activePositions.Count == 0)
 			return (null, null);
 

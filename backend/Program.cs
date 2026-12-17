@@ -41,6 +41,7 @@ builder.Services.AddScoped<InvestmentManagement>();
 builder.Services.AddScoped<ForecastManagement>();
 builder.Services.AddScoped<PositionManagement>();
 builder.Services.AddScoped<QuoteManagement>();
+builder.Services.AddScoped<SplitAdjustment>();
 builder.Services.AddScoped<GroupManagement>();
 builder.Services.AddScoped<GeneralFeeManagement>();
 builder.Services.AddScoped<AuthManagement>();

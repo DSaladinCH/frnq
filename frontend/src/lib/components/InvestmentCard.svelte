@@ -6,6 +6,7 @@
 	import { TextSize } from '$lib/types/TextSize';
 	import { formatDateTime } from '$lib/utils/dateFormat';
 	import { formatCurrency, formatNumber } from '$lib/utils/numberFormat';
+	import { getTransactionTotal } from '$lib/utils/transactionMath';
 	import { userPreferences } from '$lib/stores/userPreferences';
 	import { StylePadding } from '$lib/types/StylePadding';
 	import { ContentWidth } from '$lib/types/ContentSize';
@@ -91,15 +92,15 @@
 				<span class="color-muted">Price per Unit</span>
 				<span class="font-bold">{formatCurrency(investment.pricePerUnit, quote.currency, preferences.numberFormat)}</span>
 			</div>
-			<div class="grid grid-rows-2 {investment.type === InvestmentType.Dividend ? 'hidden' : ''}">
+			<div class="grid grid-rows-2">
 				<span class="color-muted">Total Fees</span>
 				<span class="font-bold">{formatCurrency(investment.totalFees, quote.currency, preferences.numberFormat)}</span>
 			</div>
-			<div class="grid grid-rows-2 {investment.type === InvestmentType.Dividend ? 'hidden' : ''}">
+			<div class="grid grid-rows-2">
 				<span class="color-muted">Total</span>
 				<span class="font-bold"
 					>{formatCurrency(
-						investment.pricePerUnit * investment.amount + investment.totalFees,
+						getTransactionTotal(investment),
 						quote.currency,
 						preferences.numberFormat
 					)}</span

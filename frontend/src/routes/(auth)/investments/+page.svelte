@@ -123,7 +123,7 @@
 			}
 		} catch (error) {
 			console.error('Error saving investment:', error);
-			notify.error('Error saving investment: ' + error);
+			notify.error('Error saving investment: ' + (error as Error).message);
 		}
 	}
 
@@ -158,7 +158,7 @@
 			await investmentsList.refresh();
 			onInvestmentDialogClose();
 		} catch (error) {
-			notify.error('Error deleting investment: ' + error);
+			notify.error('Error deleting investment: ' + (error as Error).message);
 			console.error('Error deleting investment:', error);
 		}
 	}

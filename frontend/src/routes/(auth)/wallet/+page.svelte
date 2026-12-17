@@ -6,6 +6,8 @@
 	import PageTitle from '$lib/components/PageTitle.svelte';
 	import QuoteCard from '$lib/components/QuoteCard.svelte';
 	import type { QuoteModel } from '$lib/Models/QuoteModel';
+	import type { PositionSnapshot } from '$lib/services/positionService';
+	import { aggregateByDay, calculatePeriod } from '$lib/utils/portfolioMath';
 	import { dataStore } from '$lib/stores/dataStore';
 	import { ColorStyle } from '$lib/types/ColorStyle';
 	import { ContentWidth } from '$lib/types/ContentSize';
@@ -31,17 +33,24 @@
 		};
 	});
 
-	// Create snapshot lookup map for O(1) access
-	let snapshotMap = $derived.by(() => {
-		const map = new Map<number, typeof snapshots[0]>();
+	// Latest snapshot and total return per quote
+	let positions = $derived.by(() => {
+		const snapshotsByQuote = new Map<number, PositionSnapshot[]>();
 		for (const snapshot of snapshots) {
-			// Keep only the latest snapshot for each quote
-			const existing = map.get(snapshot.quoteId);
-			if (!existing || new Date(snapshot.date) > new Date(existing.date)) {
-				map.set(snapshot.quoteId, snapshot);
-			}
+			const quoteSnapshots = snapshotsByQuote.get(snapshot.quoteId);
+			if (quoteSnapshots) quoteSnapshots.push(snapshot);
+			else snapshotsByQuote.set(snapshot.quoteId, [snapshot]);
 		}
-		return map;
+
+		return new Map(
+			[...snapshotsByQuote].map(([quoteId, quoteSnapshots]) => [
+				quoteId,
+				{
+					latest: quoteSnapshots.reduce((a, b) => (b.date > a.date ? b : a)),
+					totalReturnPct: calculatePeriod(aggregateByDay(quoteSnapshots), null).percent
+				}
+			])
+		);
 	});
 
 	let assignGroupQuote = $state<QuoteModel | null>(null);
@@ -124,15 +133,18 @@
 		class="investments-list 3xl:grid-cols-4 grid gap-2 py-1 pr-1 lg:grid-cols-2 2xl:grid-cols-3"
 	>
 		{#each quotes as quote (quote.id)}
-			{@const snapshot = snapshotMap.get(quote.id)!}
-			<QuoteCard
-				{quote}
-				{snapshot}
-				onAssignGroup={() => handleAssignGroup(quote)}
-				onRemoveGroup={() => removeGroup(quote)}
-				onUpdateCustomName={() => handleUpdateCustomName(quote)}
-				onRemoveCustomName={() => removeCustomName(quote)}
-			/>
+			{@const position = positions.get(quote.id)}
+			{#if position}
+				<QuoteCard
+					{quote}
+					snapshot={position.latest}
+					totalReturnPct={position.totalReturnPct}
+					onAssignGroup={() => handleAssignGroup(quote)}
+					onRemoveGroup={() => removeGroup(quote)}
+					onUpdateCustomName={() => handleUpdateCustomName(quote)}
+					onRemoveCustomName={() => removeCustomName(quote)}
+				/>
+			{/if}
 		{/each}
 	</div>
 </div>

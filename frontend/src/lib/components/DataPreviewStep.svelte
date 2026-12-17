@@ -5,6 +5,7 @@
 	import { formatDateTime } from "$lib/utils/dateFormat";
 	import { formatCurrency } from "$lib/utils/numberFormat";
 	import { userPreferences } from "$lib/stores/userPreferences";
+	import { getTransactionTotal, normalizeImportedTransaction } from "$lib/utils/transactionMath";
 
 	interface Props {
 		csvData: string[][];
@@ -138,6 +139,12 @@
 		if (!mappedType.trim()) {
 			errors.push('Missing or unmapped transaction type');
 			isValid = false;
+		} else if (mappedType.toLowerCase().includes('split')) {
+			errors.push('Not needed, splits are applied automatically');
+			isValid = false;
+		} else if (!['buy', 'sell', 'dividend'].includes(mappedType.trim().toLowerCase())) {
+			errors.push('Unsupported transaction type');
+			isValid = false;
 		}
 
 		// Validate DateTime
@@ -178,8 +185,11 @@
 		// Validate Unit Price
 		let parsedUnitPrice = 0;
 		if (!unitPriceValue.trim()) {
-			errors.push('Missing unit price');
-			isValid = false;
+			// For dividends, the amount is the total if there is no unit price
+			if (mappedType.trim().toLowerCase() !== 'dividend') {
+				errors.push('Missing unit price');
+				isValid = false;
+			}
 		} else {
 			const unitPrice = parseFloat(unitPriceValue.replace(',', '.'));
 			if (isNaN(unitPrice)) {
@@ -204,7 +214,7 @@
 
 		return {
 			symbol: symbolValue,
-			type: mappedType,
+			type: mappedType.trim(),
 			datetime: parsedDateTime || datetimeValue,
 			amount: parsedAmount,
 			unitPrice: parsedUnitPrice,
@@ -213,6 +223,17 @@
 			errors,
 			originalRow: row
 		};
+	}
+
+	function getTotal(row: ProcessedInvestment): number {
+		return getTransactionTotal(
+			normalizeImportedTransaction({
+				type: row.type,
+				amount: row.amount,
+				pricePerUnit: row.unitPrice,
+				totalFees: row.feePrice
+			})
+		);
 	}
 
 	function handleBack() {
@@ -366,7 +387,7 @@
 									<td class="px-2 py-3 text-sm color-default text-right font-mono" style="border-bottom: 1px solid color-mix(in srgb, var(--color-button), transparent 50%);">{row.amount}</td>
 									<td class="px-2 py-3 text-sm color-default text-right font-mono" style="border-bottom: 1px solid color-mix(in srgb, var(--color-button), transparent 50%);">{formatCurrency(row.unitPrice, 'CHF', preferences.numberFormat, { minimumFractionDigits: 2 })}</td>
 									<td class="px-2 py-3 text-sm color-default text-right font-mono" style="border-bottom: 1px solid color-mix(in srgb, var(--color-button), transparent 50%);">{row.feePrice > 0 ? formatCurrency(row.feePrice, 'CHF', preferences.numberFormat, { minimumFractionDigits: 2 }) : '-'}</td>
-									<td class="px-2 py-3 text-sm color-default text-right font-mono font-semibold" style="border-bottom: 1px solid color-mix(in srgb, var(--color-button), transparent 50%);">{formatCurrency(row.amount * row.unitPrice, 'CHF', preferences.numberFormat, { minimumFractionDigits: 2 })}</td>
+									<td class="px-2 py-3 text-sm color-default text-right font-mono font-semibold" style="border-bottom: 1px solid color-mix(in srgb, var(--color-button), transparent 50%);">{formatCurrency(getTotal(row), 'CHF', preferences.numberFormat, { minimumFractionDigits: 2 })}</td>
 								</tr>
 							{/each}
 						</tbody>

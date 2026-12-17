@@ -5,7 +5,16 @@
 	import PillToggle from './PillToggle.svelte';
 	import DropDown from './DropDown.svelte';
 	import { formatCurrency, formatNumber } from '$lib/utils/numberFormat';
+	import { formatDate } from '$lib/utils/dateFormat';
 	import { userPreferences } from '$lib/stores/userPreferences';
+	import {
+		aggregateByDay,
+		calculatePeriod,
+		filterFrom,
+		getPeriodStart,
+		type DatedFee,
+		type Period
+	} from '$lib/utils/portfolioMath';
 
 	let preferences = $state($userPreferences);
 
@@ -20,74 +29,44 @@
 	let {
 		snapshots,
 		onPeriodChange,
-		totalFees = 0
+		fees = []
 	}: {
 		snapshots: PositionSnapshot[];
-		onPeriodChange?: (period: string) => void;
-		totalFees?: number;
+		onPeriodChange?: (period: Period) => void;
+		fees?: DatedFee[];
 	} = $props();
 	let canvas: HTMLCanvasElement;
 	let chart: Chart;
 	let tooltipEl: HTMLDivElement;
 
-	// Period type for strict typing
-	const periodOptions = [
+	const periodOptions: { value: Period; label: string }[] = [
 		{ value: '1w', label: '1 Week' },
 		{ value: '1m', label: '1 Month' },
 		{ value: '3m', label: '3 Month' },
 		{ value: 'ytd', label: 'This Year' },
 		{ value: 'all', label: 'All Time' }
-	] as const;
+	];
 
-	type Period = (typeof periodOptions)[number]['value'];
+	const periodDescriptions: Record<Period, string> = {
+		'1w': 'Past week',
+		'1m': 'Past month',
+		'3m': 'Past 3 months',
+		ytd: 'This year',
+		all: 'All time'
+	};
+
 	const PERIOD_STORAGE_KEY = 'portfolioChart.selectedPeriod';
 	let selectedPeriod: Period = $state('3m');
 
 	// Chart option variables and handlers
 	const chartOptionOptions = [
-		{ value: 'totalValue', label: 'Total Value' },
-		{ value: 'profitOnly', label: 'Total Profit' }
+		{ value: 'totalValue', label: 'Value' },
+		{ value: 'profitOnly', label: 'Profit' }
 	] as const;
 
 	type ChartOption = (typeof chartOptionOptions)[number]['value'];
 	const CHART_OPTION_STORAGE_KEY = 'portfolioChart.chartOption';
 	let chartOption = $state<ChartOption>('totalValue');
-
-	// Group snapshots by date and aggregate values
-	function groupSnapshotsByDate(snapshots: PositionSnapshot[]) {
-		const grouped: Record<string, PositionSnapshot[]> = {};
-		snapshots.forEach((snap) => {
-			const date = snap.date.slice(0, 10);
-			if (!grouped[date]) grouped[date] = [];
-			grouped[date].push(snap);
-		});
-		const result = Object.entries(grouped).map(([date, snaps]) => {
-			// Aggregate across all positions for this date
-			const invested = snaps.reduce((sum, s) => sum + (s.invested ?? 0), 0);
-			const currentValue = snaps.reduce((sum, s) => sum + (s.currentValue ?? 0), 0);
-			const realizedGain = snaps.reduce((sum, s) => sum + (s.realizedGain ?? 0), 0);
-			const totalInvestedCash = snaps.reduce((sum, s) => sum + (s.totalInvestedCash ?? 0), 0);
-
-			// Unrealized gain = current value - cost basis of current holdings
-			const unrealizedGain = currentValue - invested;
-
-			const totalProfit = unrealizedGain + realizedGain;
-
-			return {
-				date,
-				invested, // cost basis of current holdings
-				currentValue, // market value of current holdings
-				unrealizedGain, // gain/loss on current holdings
-				realizedGain, // profit from sells + dividends
-				totalProfit, // total gain (unrealized + realized)
-				totalInvestedCash // all cash ever invested
-			};
-		});
-
-		// Sort by date ascending
-		result.sort((a, b) => a.date.localeCompare(b.date));
-		return result;
-	}
 
 	function getOrCreateTooltip(chart: Chart) {
 		let tooltip = document.getElementById('chartjs-custom-tooltip') as HTMLDivElement;
@@ -203,14 +182,13 @@
 		if (chart) chart.destroy();
 		if (!snapshots.length) return;
 
-		const grouped = groupSnapshotsByDate(snapshots);
 		chart = new Chart(canvas, {
 			type: 'line',
 			data: {
 				labels: [],
 				datasets: [
 					{
-						label: 'Total Value',
+						label: 'Current Value',
 						data: [],
 						fill: true,
 						tension: 0.3,
@@ -279,101 +257,70 @@
 		};
 	});
 
-	// Compute current portfolio info (latest date)
-	// Optimize by caching filtered and grouped data
-	let filteredSnapshots = $derived.by(() =>
-		filterSnapshotsWithActivePositionsInPeriod(snapshots, selectedPeriod)
+	// The total covers all positions, so it stays the same in every period
+	let allDays = $derived(aggregateByDay(snapshots, fees));
+	let totalProfit = $derived(allDays.at(-1)?.totalProfit ?? 0);
+
+	let periodStart = $derived(getPeriodStart(selectedPeriod));
+	let chartDays = $derived(filterFrom(allDays, periodStart));
+	let periodResult = $derived(calculatePeriod(allDays, periodStart));
+
+	// Null if everything since the first investment counts
+	let comparedSince = $derived(
+		periodStart !== null && allDays.length > 0 && allDays[0].date <= periodStart
+			? formatDate(`${periodStart}T00:00`, preferences.dateFormat)
+			: null
+	);
+	let profitTooltip = $derived(
+		comparedSince
+			? `Gained or lost since ${comparedSince}`
+			: 'Gained or lost since your first investment'
+	);
+	let percentTooltip = $derived(
+		comparedSince
+			? `Gained or lost since ${comparedSince}, compared with your portfolio's value on that day plus the money you added since`
+			: 'Gained or lost since your first investment, compared with the money you put in'
 	);
 
-	let groupedSnapshots = $derived.by(() => groupSnapshotsByDate(filteredSnapshots));
+	function getProfitColor(value: number) {
+		const rounded = roundValue(value);
+		return rounded > 0 ? 'green' : rounded < 0 ? 'red' : 'gray';
+	}
 
-	let latest = $derived(
-		groupedSnapshots.length ? groupedSnapshots[groupedSnapshots.length - 1] : null
-	);
-	let first = $derived(groupedSnapshots.length ? groupedSnapshots[0] : null);
-
-	// Total profit (realized + unrealized) minus fees
-	let totalProfit = $derived(latest ? latest.totalProfit - totalFees : -totalFees);
-
-	// Profit at start of period
-	let startProfit = $derived(first ? first.totalProfit : 0);
-
-	// Profit change in this period
-	let profitChange = $derived(latest && first ? totalProfit - startProfit : 0);
-
-	// Total Return % = (Total Profit / Total Cash Invested) × 100
-	// This shows overall performance including realized gains
-	let totalReturnPct = $derived(
-		latest && latest.totalInvestedCash > 1e-6
-			? (latest.totalProfit / latest.totalInvestedCash) * 100
-			: 0
-	);
-
-	// Position Performance % = (Unrealized Gain / Cost Basis of Current Holdings) × 100
-	// This shows how current holdings are performing
-	let positionPerformancePct = $derived(
-		latest && latest.invested > 1e-6 ? (latest.unrealizedGain / latest.invested) * 100 : 0
-	);
-
-	// Period change % - change in total profit during the selected period
-	let profitChangePct = $derived(
-		latest && first && Math.abs(startProfit) > 1e-6
-			? (profitChange / Math.abs(startProfit)) * 100
-			: latest && first && Math.abs(first.totalInvestedCash) > 1e-6
-				? (profitChange / Math.abs(first.totalInvestedCash)) * 100
-				: 0
-	);
-
-	// Display-friendly capped profitChangePct
-	let profitChangePctDisplay = $derived(
-		first && Math.abs(startProfit) < 1e-6 && latest && Math.abs(first.totalInvestedCash) > 1e-6
-			? profitChange > 0
-				? '+∞'
-				: profitChange < 0
-					? '-∞'
-					: '0.00'
-			: profitChangePct > 9999
-				? '+9999'
-				: profitChangePct < -9999
-					? '-9999'
-					: (profitChangePct >= 0 ? '+' : '') + profitChangePct.toFixed(2)
-	);
-
-	// Color for profit change
-	let profitColor = $derived(profitChange > 0 ? 'green' : profitChange < 0 ? 'red' : 'gray');
+	function formatSigned(value: number) {
+		return (value >= 0 ? '+' : '') + formatCurrency(value, 'CHF', preferences.numberFormat);
+	}
 
 	// Dynamic background fade color based on chartOption
 	let fadeColor = $derived(chartOption === 'profitOnly' ? '#44223f' : '#6b2b67');
 
 	function updateChartData() {
-		if (!chart || !groupedSnapshots) return;
+		if (!chart) return;
 
-		chart.data.labels = groupedSnapshots.map((s) => s.date);
+		chart.data.labels = chartDays.map((day) => day.date);
 
 		// Update first dataset based on chartOption
 		const dataset0 = chart.data.datasets[0] as any;
 		const dataset1 = chart.data.datasets[1] as any;
 
+		dataset0.borderColor = '#c14bac'; // Purple
+		dataset0.backgroundColor = '#c14bac49';
+		dataset0.pointBackgroundColor = '#c14bac';
+
+		// Start at zero, so that the height shows how much is invested. The profit may be negative.
+		(chart.options.scales!.y as any).beginAtZero = chartOption === 'totalValue';
+
 		if (chartOption === 'profitOnly') {
-			// Show total profit (unrealized + realized)
 			dataset0.label = 'Total Profit';
-			dataset0.data = groupedSnapshots.map((s) => roundValue(s.totalProfit - totalFees));
-			dataset0.borderColor = '#c14bac'; // Purple
-			dataset0.backgroundColor = '#c14bac49';
-			dataset0.pointBackgroundColor = '#c14bac';
+			dataset0.data = chartDays.map((day) => roundValue(day.totalProfit));
 			dataset1.hidden = true; // Hide invested line
 		} else {
-			// totalValue: Show current portfolio value vs cost basis of current holdings
-			dataset0.label = 'Total Value';
-			dataset0.data = groupedSnapshots.map((s) =>
-				roundValue(s.currentValue + s.realizedGain - totalFees)
-			);
-			dataset0.borderColor = '#c14bac'; // Purple
-			dataset0.backgroundColor = '#c14bac49';
-			dataset0.pointBackgroundColor = '#c14bac';
+			// What the shares are worth against what was paid for them
+			dataset0.label = 'Current Value';
+			dataset0.data = chartDays.map((day) => roundValue(day.currentValue));
 
-			dataset1.label = 'Cost Basis';
-			dataset1.data = groupedSnapshots.map((s) => roundValue(s.invested));
+			dataset1.label = 'Invested';
+			dataset1.data = chartDays.map((day) => roundValue(day.invested));
 			dataset1.borderColor = '#7a2b7d';
 			dataset1.backgroundColor = '#7a2b7d88';
 			dataset1.pointBackgroundColor = '#7a2b7d';
@@ -383,75 +330,8 @@
 		chart.update();
 	}
 
-	function filterSnapshotsByPeriod(
-		snapshots: PositionSnapshot[],
-		period: typeof selectedPeriod
-	): PositionSnapshot[] {
-		if (period === 'all') return snapshots;
-		const now = new Date();
-		let fromDate: Date;
-		switch (period) {
-			case '1w':
-				fromDate = new Date(now);
-				fromDate.setDate(now.getDate() - 7);
-				break;
-			case '1m':
-				fromDate = new Date(now);
-				fromDate.setMonth(now.getMonth() - 1);
-				break;
-			case '3m':
-				fromDate = new Date(now);
-				fromDate.setMonth(now.getMonth() - 3);
-				break;
-			case 'ytd':
-				fromDate = new Date(now.getFullYear(), 0, 1);
-				break;
-			default:
-				return snapshots;
-		}
-		// Remove time from fromDate for comparison
-		fromDate = new Date(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate());
-
-		return snapshots.filter((s) => new Date(s.date) >= fromDate);
-	}
-
-	// Filter snapshots to only include quotes that had active positions (amount > 0) during the selected period
-	function filterSnapshotsWithActivePositionsInPeriod(
-		snapshots: PositionSnapshot[],
-		period: typeof selectedPeriod
-	): PositionSnapshot[] {
-		// First filter by period
-		const periodFiltered = filterSnapshotsByPeriod(snapshots, period);
-
-		// Group by quoteId to check which quotes had active positions in this period
-		const activeQuoteIds = new Set<number>();
-		const quoteGroups = new Map<number, PositionSnapshot[]>();
-
-		for (const snap of periodFiltered) {
-			let group = quoteGroups.get(snap.quoteId);
-			if (!group) {
-				group = [];
-				quoteGroups.set(snap.quoteId, group);
-			}
-			group.push(snap);
-
-			// Check if this snapshot has an active position
-			if (snap.amount > 0) {
-				activeQuoteIds.add(snap.quoteId);
-			}
-		}
-
-		// Return all snapshots (in the period) for quotes that were active during the period
-		return periodFiltered.filter((snap) => activeQuoteIds.has(snap.quoteId));
-	}
 	$effect(() => {
-		if (chart && groupedSnapshots) {
-			updateChartData();
-		}
-
-		if (chart && chartOption) {
-			updateChartData();
-		}
+		updateChartData();
 	});
 
 	function roundValue(val: number) {
@@ -505,41 +385,45 @@
 	class="text-lg m-5 grid max-w-full grid-cols-[1fr] grid-rows-[auto_35px] justify-items-center md:max-w-md
 			md:grid-cols-[auto_120px] md:grid-rows-[1fr] md:justify-items-start"
 >
-	{#if latest}
+	{#if allDays.length}
 		<div class="flex flex-wrap">
-			<div class="text-xs color-muted mb-1 w-full text-center md:text-left">
-				Total Profit (Unrealized + Realized)
+			<div
+				class="text-xs color-muted mb-1 w-full text-center md:text-left"
+				title="Everything gained or lost so far, including sold positions, dividends and fees"
+			>
+				Total Profit
 			</div>
 			<div class="text-4xl font-bold flex w-full justify-center md:justify-start">
-				<span class="text-left" style="color: {profitColor}"
-					>{totalProfit >= 0 ? '+' : ''}
-					{formatCurrency(totalProfit, 'CHF', preferences.numberFormat)}</span
+				<span class="text-left" style="color: {getProfitColor(totalProfit)}"
+					>{formatSigned(totalProfit)}</span
 				>
 			</div>
 
 			<div class="flex items-center gap-3 w-full justify-center md:justify-start mt-1">
-				<span class="text-base font-semibold" style="color: {profitColor}">
-					{profitChange >= 0 ? '+' : ''}
-					{formatCurrency(profitChange, 'CHF', preferences.numberFormat)}
-				</span>
+				<span class="text-sm color-muted">{periodDescriptions[selectedPeriod]}</span>
 
-				<div class="border-l border-button h-3.5"></div>
-
-				{#if profitChangePctDisplay === '+∞' || profitChangePctDisplay === '-∞'}
+				<!-- For all time, the amount is the total profit above -->
+				{#if selectedPeriod !== 'all'}
 					<span
 						class="text-base font-semibold"
-						style="color: {profitColor}"
-						title={formatNumber(profitChangePct, preferences.numberFormat, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%'}>{profitChangePctDisplay}%</span
+						style="color: {getProfitColor(periodResult.profit)}"
+						title={profitTooltip}>{formatSigned(periodResult.profit)}</span
 					>
-				{:else if profitChangePctDisplay === '+9999' || profitChangePctDisplay === '-9999'}
+				{/if}
+
+				{#if periodResult.percent !== null}
+					{#if selectedPeriod !== 'all'}
+						<div class="border-l border-button h-3.5"></div>
+					{/if}
 					<span
 						class="text-base font-semibold"
-						style="color: {profitColor}"
-						title={formatNumber(profitChangePct, preferences.numberFormat, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%'}>{profitChangePctDisplay}%</span
-					>
-				{:else}
-					<span class="text-base font-semibold" style="color: {profitColor}"
-						>{formatNumber(profitChangePct, preferences.numberFormat, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%'}</span
+						style="color: {getProfitColor(periodResult.percent)}"
+						title={percentTooltip}
+						>{periodResult.percent >= 0 ? '+' : ''}{formatNumber(
+							periodResult.percent,
+							preferences.numberFormat,
+							{ minimumFractionDigits: 2, maximumFractionDigits: 2 }
+						)}%</span
 					>
 				{/if}
 			</div>

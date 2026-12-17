@@ -160,8 +160,6 @@
 				mappedValue = 'SELL';
 			} else if (['dividend', 'div', 'd'].includes(normalizedValue)) {
 				mappedValue = 'DIVIDEND';
-			} else if (normalizedValue.includes('split')) {
-				mappedValue = 'SPLIT';
 			}
 
 			valueMappings.type[value] = mappedValue;
