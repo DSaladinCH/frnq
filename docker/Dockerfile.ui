@@ -28,12 +28,19 @@ COPY --from=builder /app/static ./static
 
 # entrypoint
 COPY frontend/docker-entrypoint.sh /usr/local/bin/
-RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+# Strip CRs in case the script was checked out with Windows line endings
+RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh \
+    && chmod +x /usr/local/bin/docker-entrypoint.sh
 
 ENV NODE_ENV=production
 ENV PORT=3000
 
 EXPOSE 3000
+
+# BusyBox wget ships with Alpine. Use 127.0.0.1: localhost can resolve to ::1,
+# while the Node server listens on IPv4 only.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD wget -q --spider "http://127.0.0.1:${PORT}/health" || exit 1
 
 ENTRYPOINT ["docker-entrypoint.sh"]
 CMD ["node", "build/index.js"]

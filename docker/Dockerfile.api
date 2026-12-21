@@ -18,8 +18,19 @@ RUN dotnet publish frnq-api.csproj -c Release -o /app/publish /p:UseAppHost=fals
 FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS runtime
 WORKDIR /app
 
+# curl is used by the health check (the aspnet image has neither curl nor wget)
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
+
 # Copy published files
 COPY --from=publish /app/publish .
+
+# Healthy once the API answers and can reach the database.
+# start-period covers the database migrations that run before the server starts listening.
+# The port follows ASPNETCORE_URLS in docker-compose.yml (http://+:8080).
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+    CMD curl -fsS http://127.0.0.1:8080/health || exit 1
 
 # Run the application
 ENTRYPOINT ["dotnet", "DSaladin.Frnq.Api.dll"]

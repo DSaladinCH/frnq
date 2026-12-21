@@ -54,6 +54,10 @@ builder.Services.AddHttpContextAccessor();
 // Add OIDC initialization service
 builder.Services.AddHostedService<OidcInitializationService>();
 
+// Health checks: /health reports Unhealthy (503) when the database cannot be reached
+builder.Services.AddHealthChecks()
+	.AddDbContextCheck<DatabaseContext>();
+
 builder.Services.AddScoped<DatabaseProvider>();
 builder.Services.AddScoped<YahooFinanceProvider>();
 builder.Services.AddScoped<IFinanceProvider, YahooFinanceProvider>();
@@ -181,6 +185,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHealthChecks("/health").AllowAnonymous();
 
 app.Run();
 
